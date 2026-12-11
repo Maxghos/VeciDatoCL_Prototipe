@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VeciDatoCL" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/veci_green_primary</item>
+        <item name="colorOnPrimary">@color/veci_surface</item>
+        <item name="colorPrimaryContainer">@color/veci_green_soft</item>
+        <item name="colorOnPrimaryContainer">@color/veci_green_dark</item>
+        <item name="colorSecondary">@color/veci_blue_accent</item>
+        <item name="colorOnSecondary">@color/veci_surface</item>
+        <item name="colorSecondaryContainer">@color/veci_blue_soft</item>
+        <item name="colorOnSecondaryContainer">@color/veci_blue_accent</item>
+        <item name="android:colorBackground">@color/veci_bg</item>
+        <item name="colorSurface">@color/veci_surface</item>
+        <item name="colorOnSurface">@color/veci_text_primary</item>
+        <item name="colorOutline">@color/veci_border</item>
+        <item name="android:statusBarColor">@color/veci_green_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Widget.VeciDatoCL.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_bg_selector</item>
+        <item name="chipStrokeColor">@color/chip_stroke_selector</item>
+        <item name="chipStrokeWidth">1.2dp</item>
+        <item name="android:textColor">@color/chip_text_selector</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipCornerRadius">20dp</item>
+    </style>
+</resources>
