@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta oficial inspirada en Figura 7 del Informe Final VeciDatoCL -->
+    <color name="veci_green_primary">#145E52</color>
+    <color name="veci_green_dark">#0E463D</color>
+    <color name="veci_green_soft">#E7F3F0</color>
+    <color name="veci_green_border">#99C8BE</color>
+
+    <color name="veci_blue_accent">#1F4D78</color>
+    <color name="veci_blue_soft">#EDF4FA</color>
+    <color name="veci_blue_border">#B8D2E8</color>
+
+    <color name="veci_bg">#F6F8F7</color>
+    <color name="veci_surface">#FFFFFF</color>
+    <color name="veci_surface_muted">#F1F5F4</color>
+    <color name="veci_border">#DCE4E2</color>
+
+    <color name="veci_text_primary">#182220</color>
+    <color name="veci_text_secondary">#52625E</color>
+    <color name="veci_text_muted">#748580</color>
+
+    <color name="veci_badge_amber_bg">#FEF3C7</color>
+    <color name="veci_badge_amber_text">#92400E</color>
+    <color name="veci_badge_green_bg">#DCFCE7</color>
+    <color name="veci_badge_green_text">#166534</color>
+    <color name="veci_error_bg">#FEF2F2</color>
+    <color name="veci_error_text">#B91C1C</color>
+</resources>
