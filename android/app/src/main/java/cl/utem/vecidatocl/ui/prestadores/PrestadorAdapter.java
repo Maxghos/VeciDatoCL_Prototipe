@@ -1,6 +1,8 @@
 package cl.utem.vecidatocl.ui.prestadores;
 
+import android.content.Context;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -10,14 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import cl.utem.vecidatocl.data.model.OficioDto;
+import cl.utem.vecidatocl.R;
 import cl.utem.vecidatocl.data.model.PrestadorDto;
 import cl.utem.vecidatocl.data.model.SectorRefDto;
 import cl.utem.vecidatocl.databinding.ItemPrestadorBinding;
 
-/**
- * Adaptador de tarjetas públicas de prestadores en CatalogoActivity (Bloque A2).
- */
+/** Tarjetas de prestadores que muestra el catálogo. */
 public class PrestadorAdapter extends RecyclerView.Adapter<PrestadorAdapter.ViewHolder> {
 
     public interface OnPrestadorClickListener {
@@ -67,62 +67,38 @@ public class PrestadorAdapter extends RecyclerView.Adapter<PrestadorAdapter.View
         }
 
         void bind(PrestadorDto p, OnPrestadorClickListener listener) {
-            String nombre = p.nombreVisible != null ? p.nombreVisible : "Prestador";
+            Context ctx = binding.getRoot().getContext();
+            boolean ficha = FichaDemo.aplica(p.id);
+            String nombre = ficha ? ctx.getString(R.string.ficha_nombre)
+                    : p.nombreVisible != null ? p.nombreVisible : "Prestador";
             binding.tvNombrePrestador.setText(nombre);
-            binding.tvIniciales.setText(extractInitials(nombre));
-            binding.tvOficiosPrestador.setText(joinOficios(p.oficios));
-            binding.tvDescripcionPrestador.setText(
-                    p.descripcion != null && !p.descripcion.trim().isEmpty()
-                            ? p.descripcion
-                            : "Prestador publicado en VeciDatoCL."
-            );
+            binding.tvIniciales.setText(FormatoPrestador.iniciales(nombre));
+            binding.imgFoto.setVisibility(ficha ? View.VISIBLE : View.GONE);
+            binding.tvDisponible.setText(ficha ? R.string.ficha_disponible : R.string.card_publicado);
 
-            String metricas = String.format(
-                    Locale.forLanguageTag("es-CL"),
-                    "%d trabajos registrados · %d confirmados",
-                    p.trabajosRegistrados,
-                    p.trabajosConfirmados
-            );
-            if (p.promedio != null && p.nValoraciones > 0) {
-                metricas = String.format(
-                        Locale.forLanguageTag("es-CL"),
-                        "★ %.1f (%d)  ·  %s",
-                        p.promedio,
-                        p.nValoraciones,
-                        metricas
-                );
+            if (ficha) {
+                binding.tvOficiosPrestador.setText(R.string.ficha_card_oficio);
+                binding.tvValoracionPrestador.setText(R.string.ficha_recomienda);
+                binding.tvCoberturaPrestador.setText(R.string.ficha_cobertura);
+            } else {
+                binding.tvOficiosPrestador.setText(FormatoPrestador.oficios(p.oficios));
+                binding.tvValoracionPrestador.setText(p.promedio != null && p.nValoraciones > 0
+                        ? String.format(Locale.forLanguageTag("es-CL"),
+                                ctx.getString(R.string.card_valoracion), p.promedio, p.nValoraciones)
+                        : ctx.getString(R.string.perfil_sin_valoraciones));
+                binding.tvCoberturaPrestador.setText(
+                        ctx.getString(R.string.card_cobertura, joinSectores(p.sectores)));
             }
-            binding.tvMetricasPrestador.setText(metricas);
-            binding.tvCoberturaPrestador.setText("Puente Alto: " + joinSectores(p.sectores));
+            binding.tvRegistradosPrestador.setText(ctx.getString(R.string.card_registrados,
+                    ficha ? FichaDemo.REGISTRADOS : p.trabajosRegistrados));
+            binding.tvConfirmadosPrestador.setText(ctx.getString(R.string.card_confirmados,
+                    ficha ? FichaDemo.CONFIRMADOS : p.trabajosConfirmados));
 
             binding.getRoot().setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onPrestadorClick(p);
                 }
             });
-        }
-
-        private static String extractInitials(String name) {
-            String[] parts = name.trim().split("\\s+");
-            if (parts.length == 0 || parts[0].isEmpty()) {
-                return "VD";
-            }
-            if (parts.length == 1) {
-                return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.ROOT);
-            }
-            return ("" + parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase(Locale.ROOT);
-        }
-
-        private static String joinOficios(List<OficioDto> list) {
-            if (list == null || list.isEmpty()) {
-                return "Oficio domiciliario";
-            }
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < list.size(); i++) {
-                if (i > 0) sb.append(" · ");
-                sb.append(list.get(i).nombre);
-            }
-            return sb.toString();
         }
 
         private static String joinSectores(List<SectorRefDto> list) {
