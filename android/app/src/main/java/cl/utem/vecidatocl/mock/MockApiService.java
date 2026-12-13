@@ -32,8 +32,9 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * API local para trabajar sin servidor (BuildConfig.USE_MOCK = true).
- * Sigue los datos de demostración de backend/sql/seed_demo.sql.
+ * Implementación local de VeciDatoApi para trabajar con BuildConfig.USE_MOCK = true.
+ * Espeja exactamente los 4 oficios, 12 sectores de Puente Alto, 3 prestadores y cuentas
+ * definidos en backend/sql/seed_demo.sql y backend/contracts/api_demo.md.
  */
 public class MockApiService implements VeciDatoApi {
 
@@ -105,7 +106,7 @@ public class MockApiService implements VeciDatoApi {
                 Arrays.asList(
                         new SectorRefDto(1, "Plaza de Puente Alto"),
                         new SectorRefDto(2, "Las Vizcachas"),
-                        new SectorRefDto(3, "Bajos de Mena")
+                        new SectorRefDto(6, "Sótero del Río")
                 ),
                 4.8,
                 12,
