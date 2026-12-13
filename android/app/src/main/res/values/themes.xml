@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <style name="Theme.VeciDatoCL" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/veci_green_primary</item>
         <item name="colorOnPrimary">@color/veci_surface</item>
@@ -13,10 +13,8 @@
         <item name="colorSurface">@color/veci_surface</item>
         <item name="colorOnSurface">@color/veci_text_primary</item>
         <item name="colorOutline">@color/veci_border</item>
-        <item name="android:statusBarColor">@color/fig_bg</item>
-        <item name="android:navigationBarColor">@color/fig_white</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/veci_green_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Widget.VeciDatoCL.Chip" parent="Widget.Material3.Chip.Filter">

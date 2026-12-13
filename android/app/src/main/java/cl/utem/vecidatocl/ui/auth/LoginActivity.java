@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,10 +22,12 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/** Inicio de sesión: valida los datos, guarda la sesión y abre el catálogo. */
+/**
+ * Bloque A1 (Carril 2 — Walter Olarte):
+ * Autentica mediante POST /v1/auth/login (o MockApiService si USE_MOCK = true),
+ * guarda el JWT y rol en SessionManager y navega a CatalogoActivity.
+ */
 public class LoginActivity extends AppCompatActivity {
-
-    private static final String STATE_FORM = "form_visible";
 
     private ActivityLoginBinding binding;
     private SessionManager sessionManager;
@@ -48,42 +49,23 @@ public class LoginActivity extends AppCompatActivity {
                 ? getString(R.string.login_mode_mock)
                 : getString(R.string.login_mode_api));
 
-        // La demo parte con la cuenta del cliente ya escrita
+        // Precarga Cliente A en modo demo para agilizar el flujo (el usuario puede cambiarlo)
         binding.etEmail.setText(MockApiService.CLIENTE_A_EMAIL);
         binding.etPassword.setText(MockApiService.DEMO_PASSWORD);
 
-        binding.btnDemoClienteA.setOnClickListener(v -> abrirFormulario(MockApiService.CLIENTE_A_EMAIL));
-        binding.btnDemoPrestadorB.setOnClickListener(v -> abrirFormulario(MockApiService.PRESTADOR_B_EMAIL));
-        binding.tvIniciaSesion.setOnClickListener(v -> mostrarFormulario());
-        binding.tvLegal.setOnClickListener(v -> Toast.makeText(
-                this, R.string.proximamente_tt2, Toast.LENGTH_SHORT).show());
+        binding.btnDemoClienteA.setOnClickListener(v -> {
+            binding.etEmail.setText(MockApiService.CLIENTE_A_EMAIL);
+            binding.etPassword.setText(MockApiService.DEMO_PASSWORD);
+            hideError();
+        });
 
-        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_FORM, false)) {
-            binding.layoutFormLogin.setVisibility(View.VISIBLE);
-        }
+        binding.btnDemoPrestadorB.setOnClickListener(v -> {
+            binding.etEmail.setText(MockApiService.PRESTADOR_B_EMAIL);
+            binding.etPassword.setText(MockApiService.DEMO_PASSWORD);
+            hideError();
+        });
 
         binding.btnIniciarSesion.setOnClickListener(v -> attemptLogin());
-    }
-
-    @Override
-    protected void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        if (binding != null) {
-            outState.putBoolean(STATE_FORM, binding.layoutFormLogin.getVisibility() == View.VISIBLE);
-        }
-    }
-
-    private void abrirFormulario(String email) {
-        binding.etEmail.setText(email);
-        binding.etPassword.setText(MockApiService.DEMO_PASSWORD);
-        hideError();
-        mostrarFormulario();
-    }
-
-    private void mostrarFormulario() {
-        binding.layoutFormLogin.setVisibility(View.VISIBLE);
-        // post(): espera a que el formulario se dibuje antes de desplazar
-        binding.scrollLogin.post(() -> binding.scrollLogin.fullScroll(View.FOCUS_DOWN));
     }
 
     private void attemptLogin() {
@@ -137,7 +119,6 @@ public class LoginActivity extends AppCompatActivity {
     private void showError(String message) {
         binding.tvLoginError.setText(message);
         binding.tvLoginError.setVisibility(View.VISIBLE);
-        binding.layoutFormLogin.setVisibility(View.VISIBLE);
     }
 
     private void hideError() {

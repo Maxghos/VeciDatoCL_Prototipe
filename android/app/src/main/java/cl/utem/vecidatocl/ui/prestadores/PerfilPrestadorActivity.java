@@ -3,11 +3,16 @@ package cl.utem.vecidatocl.ui.prestadores;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.chip.Chip;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -24,7 +29,11 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/** Perfil público de un prestador, con el botón para solicitar un servicio. */
+/**
+ * Bloque A3 (Carril 2 — Walter Olarte):
+ * Muestra la ficha pública del prestador desde GET /v1/prestadores/{id} (sin exponer teléfono)
+ * y lanza CrearServicioActivity cumpliendo el contrato congelado de 4 extras de Intent.
+ */
 public class PerfilPrestadorActivity extends AppCompatActivity {
 
     private ActivityPerfilPrestadorBinding binding;
@@ -49,9 +58,6 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
 
         binding.btnVolverPerfil.setOnClickListener(v -> finish());
         binding.btnSolicitarServicio.setOnClickListener(v -> lanzarCrearServicio());
-        binding.btnCompartir.setOnClickListener(v -> compartirPerfil());
-        binding.tvVerResenas.setOnClickListener(v ->
-                Toast.makeText(this, R.string.proximamente_tt2, Toast.LENGTH_SHORT).show());
 
         if (prestadorId == null || prestadorId.trim().isEmpty()) {
             mostrarError("No se recibió el identificador del prestador.");
@@ -88,105 +94,150 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
     }
 
     private void renderPerfil(PrestadorDto p) {
-        boolean ficha = FichaDemo.aplica(p.id);
-        String nombre = nombreMostrado(p);
+        String nombre = p.nombreVisible != null ? p.nombreVisible : "Prestador";
         binding.tvPerfilNombre.setText(nombre);
-        binding.tvPerfilIniciales.setText(FormatoPrestador.iniciales(nombre));
-        binding.imgPerfilFoto.setVisibility(ficha ? View.VISIBLE : View.GONE);
-        binding.layoutShowcase.setVisibility(ficha ? View.VISIBLE : View.GONE);
-        binding.tvPerfilDescripcion.setVisibility(View.VISIBLE);
-        binding.tvPerfilDescripcion.setText(p.descripcion);
-        binding.tvPerfilRegistrados.setText(String.valueOf(
-                ficha ? FichaDemo.REGISTRADOS : p.trabajosRegistrados));
-        binding.tvPerfilConfirmados.setText(String.valueOf(
-                ficha ? FichaDemo.CONFIRMADOS : p.trabajosConfirmados));
+        binding.tvPerfilIniciales.setText(extractInitials(nombre));
+        binding.tvPerfilSubtituloOficios.setText(joinOficios(p.oficios));
+        binding.tvPerfilDescripcion.setText(
+                p.descripcion != null && !p.descripcion.trim().isEmpty()
+                        ? p.descripcion
+                        : "Prestador publicado en la comuna de Puente Alto."
+        );
 
-        if (ficha) {
-            binding.tvPerfilMiembro.setText(R.string.ficha_miembro);
-            binding.tvPerfilValoracion.setText(R.string.ficha_porcentaje);
-            binding.tvPerfilClientes.setText(R.string.ficha_clientes);
-            binding.tvPerfilSubtituloOficios.setText(R.string.ficha_oficios);
-            binding.tvPerfilCobertura.setText(R.string.ficha_zonas);
-            binding.tvPerfilCoordina.setText(getString(R.string.ficha_coordina, nombre));
+        binding.tvPerfilRegistrados.setText(String.valueOf(p.trabajosRegistrados));
+        binding.tvPerfilConfirmados.setText(String.valueOf(p.trabajosConfirmados));
+
+        if (p.promedio != null && p.nValoraciones > 0) {
+            binding.tvPerfilValoracion.setText(String.format(
+                    Locale.forLanguageTag("es-CL"),
+                    "★ %.1f  ·  %d valoraciones públicas",
+                    p.promedio,
+                    p.nValoraciones
+            ));
         } else {
-            binding.tvPerfilMiembro.setText(R.string.perfil_publicado);
-            binding.tvPerfilValoracion.setText(p.promedio != null && p.nValoraciones > 0
-                    ? String.format(Locale.forLanguageTag("es-CL"), "\u2605 %.1f", p.promedio)
-                    : getString(R.string.perfil_sin_valoraciones));
-            binding.tvPerfilClientes.setText(p.nValoraciones > 0
-                    ? "\u00b7 " + p.nValoraciones + " valoraciones" : "");
-            binding.tvPerfilSubtituloOficios.setText(FormatoPrestador.oficios(p.oficios));
-            binding.tvPerfilCobertura.setText(joinCobertura(p.sectores));
-            binding.tvPerfilCoordina.setText(getString(R.string.perfil_coordina, nombre));
+            binding.tvPerfilValoracion.setText(getString(R.string.perfil_sin_valoraciones));
         }
 
-        elegirOficioYSector(p);
+        setupOficiosSelector(p.oficios);
+        setupSectoresSelector(p.sectores);
+
         binding.layoutContenidoPerfil.setVisibility(View.VISIBLE);
         binding.btnSolicitarServicio.setEnabled(selectedOficioId > 0 && selectedSectorId > 0);
     }
 
-    private String nombreMostrado(PrestadorDto p) {
-        if (FichaDemo.aplica(p.id)) {
-            return getString(R.string.ficha_nombre);
+    private void setupOficiosSelector(List<OficioDto> oficios) {
+        binding.chipGroupPerfilOficios.removeAllViews();
+        selectedOficioId = -1;
+        if (oficios == null || oficios.isEmpty()) {
+            return;
         }
-        return p.nombreVisible != null ? p.nombreVisible : "Prestador";
+
+        // Hereda el oficio filtrado en CatalogoActivity solo si el prestador lo declara
+        int defaultId = oficios.get(0).id;
+        for (OficioDto o : oficios) {
+            if (o.id == filtroOficioId) {
+                defaultId = o.id;
+                break;
+            }
+        }
+        selectedOficioId = defaultId;
+
+        for (OficioDto o : oficios) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(o.nombre);
+            chip.setCheckable(true);
+            chip.setClickable(true);
+            chip.setCheckedIconVisible(false);
+            chip.setChipCornerRadius(48f);
+            chip.setChipStrokeWidth(2f);
+            chip.setChipBackgroundColorResource(R.color.chip_bg_selector);
+            chip.setChipStrokeColorResource(R.color.chip_stroke_selector);
+            chip.setTextColor(getResources().getColorStateList(R.color.chip_text_selector, getTheme()));
+            chip.setChecked(o.id == selectedOficioId);
+            chip.setOnClickListener(v -> selectedOficioId = o.id);
+            binding.chipGroupPerfilOficios.addView(chip);
+        }
     }
 
-    // Usa el oficio y sector filtrados en el catálogo; si no, los primeros del prestador
-    private void elegirOficioYSector(PrestadorDto p) {
-        selectedOficioId = -1;
+    private void setupSectoresSelector(List<SectorRefDto> sectores) {
         selectedSectorId = -1;
-        if (p.oficios != null && !p.oficios.isEmpty()) {
-            selectedOficioId = p.oficios.get(0).id;
-            for (OficioDto o : p.oficios) {
-                if (o.id == filtroOficioId) selectedOficioId = o.id;
+        if (sectores == null || sectores.isEmpty()) {
+            return;
+        }
+
+        List<String> labels = new ArrayList<>();
+        int defaultIndex = 0;
+        for (int i = 0; i < sectores.size(); i++) {
+            SectorRefDto s = sectores.get(i);
+            labels.add(s.nombre);
+            if (s.id == filtroSectorId) {
+                defaultIndex = i;
             }
         }
-        if (p.sectores != null && !p.sectores.isEmpty()) {
-            selectedSectorId = p.sectores.get(0).id;
-            for (SectorRefDto s : p.sectores) {
-                if (s.id == filtroSectorId) selectedSectorId = s.id;
+        selectedSectorId = sectores.get(defaultIndex).id;
+
+        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                labels
+        );
+        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.spinnerPerfilSectores.setAdapter(spinnerAdapter);
+        binding.spinnerPerfilSectores.setSelection(defaultIndex);
+        binding.spinnerPerfilSectores.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position >= 0 && position < sectores.size()) {
+                    selectedSectorId = sectores.get(position).id;
+                }
             }
-        }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                // Mantiene selección actual
+            }
+        });
     }
 
     private void lanzarCrearServicio() {
         if (currentPrestador == null || selectedOficioId <= 0 || selectedSectorId <= 0) {
-            Toast.makeText(this, "El prestador no tiene oficio o sector publicado.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Selecciona un oficio y sector de cobertura.", Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(this, CrearServicioActivity.class);
         intent.putExtra(IntentExtras.EXTRA_PRESTADOR_ID, currentPrestador.id);
-        intent.putExtra(IntentExtras.EXTRA_PRESTADOR_NOMBRE, nombreMostrado(currentPrestador));
+        intent.putExtra(IntentExtras.EXTRA_PRESTADOR_NOMBRE, currentPrestador.nombreVisible);
         intent.putExtra(IntentExtras.EXTRA_OFICIO_ID, selectedOficioId);
         intent.putExtra(IntentExtras.EXTRA_SECTOR_ID, selectedSectorId);
         startActivity(intent);
     }
 
-    // Comparte solo datos públicos: nunca el teléfono
-    private void compartirPerfil() {
-        if (currentPrestador == null) {
-            return;
-        }
-        Intent send = new Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, getString(R.string.perfil_compartir_texto,
-                        nombreMostrado(currentPrestador), FormatoPrestador.oficios(currentPrestador.oficios)));
-        startActivity(Intent.createChooser(send, getString(R.string.perfil_compartir)));
-    }
-
-    private static String joinCobertura(List<SectorRefDto> list) {
-        StringBuilder sb = new StringBuilder("Puente Alto");
-        if (list != null) {
-            for (SectorRefDto s : list) {
-                sb.append(" · ").append(s.nombre);
-            }
-        }
-        return sb.toString();
-    }
-
     private void mostrarError(String message) {
         binding.tvPerfilError.setText(message);
         binding.tvPerfilError.setVisibility(View.VISIBLE);
+    }
+
+    private static String extractInitials(String name) {
+        String[] parts = name.trim().split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) {
+            return "VD";
+        }
+        if (parts.length == 1) {
+            return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.ROOT);
+        }
+        return ("" + parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase(Locale.ROOT);
+    }
+
+    private static String joinOficios(List<OficioDto> list) {
+        if (list == null || list.isEmpty()) {
+            return "Oficio domiciliario";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append(" · ");
+            sb.append(list.get(i).nombre);
+        }
+        return sb.toString();
     }
 }

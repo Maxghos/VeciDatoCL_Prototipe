@@ -5,20 +5,15 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
-import androidx.core.content.res.ResourcesCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.chip.Chip;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import cl.utem.vecidatocl.R;
 import cl.utem.vecidatocl.data.model.OficioDto;
@@ -35,15 +30,16 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/** Lista de prestadores con filtros por oficio y por sector de Puente Alto. */
+/**
+ * Bloque A2 (Carril 2 — Walter Olarte):
+ * Catálogo público de prestadores con filtros combinables por oficio (4 oficios)
+ * y sector de Puente Alto (GET /v1/oficios, /v1/sectores, /v1/prestadores).
+ */
 public class CatalogoActivity extends AppCompatActivity {
 
     private ActivityCatalogoBinding binding;
     private SessionManager sessionManager;
     private PrestadorAdapter adapter;
-
-    /** Orden en que se muestran los oficios. */
-    private static final String[] ORDEN_OFICIOS = {"carpinteria", "gasfiteria", "cerrajeria", "pintura"};
 
     private final List<OficioDto> oficiosList = new ArrayList<>();
     private final List<SectorDto> sectoresList = new ArrayList<>();
@@ -51,10 +47,7 @@ public class CatalogoActivity extends AppCompatActivity {
     private String selectedOficioCodigo = null;
     private Integer selectedOficioId = null;
     private Integer selectedSectorId = null;
-
-    /** Sector seleccionado al abrir la pantalla. */
-    private static final String SECTOR_INICIAL = "Bajos de Mena";
-    private final List<PrestadorDto> visibles = new ArrayList<>();
+    private boolean ignoreSpinnerEvent = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,7 +75,7 @@ public class CatalogoActivity extends AppCompatActivity {
         if (nombre != null && !nombre.trim().isEmpty()) {
             primerNombre = nombre.trim().split("\\s+")[0];
         }
-        binding.tvSaludoUsuario.setText(getString(R.string.home_saludo, primerNombre));
+        binding.tvSaludoUsuario.setText("Hola, " + primerNombre);
     }
 
     private void setupRecyclerView() {
@@ -92,16 +85,10 @@ public class CatalogoActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        binding.btnCerrarSesion.setOnClickListener(v -> confirmarCierreSesion());
-
-        View.OnClickListener avisoTt2 = v ->
-                Toast.makeText(this, R.string.proximamente_tt2, Toast.LENGTH_SHORT).show();
-        binding.boxBusqueda.setOnClickListener(avisoTt2);
-        binding.btnNotificaciones.setOnClickListener(avisoTt2);
-        binding.navTrabajos.setOnClickListener(avisoTt2);
-        binding.navContactados.setOnClickListener(avisoTt2);
-        binding.tvCambiar.setOnClickListener(avisoTt2);
-        binding.tvVerTodos.setOnClickListener(v -> verTodos());
+        binding.btnCerrarSesion.setOnClickListener(v -> {
+            sessionManager.clearSession();
+            volverALogin();
+        });
 
         binding.swipeRefreshCatalogo.setColorSchemeResources(R.color.veci_green_primary);
         binding.swipeRefreshCatalogo.setOnRefreshListener(this::cargarPrestadores);
@@ -111,13 +98,16 @@ public class CatalogoActivity extends AppCompatActivity {
         binding.spinnerSectores.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                Integer elegido = position > 0 && position - 1 < sectoresList.size()
-                        ? sectoresList.get(position - 1).id : null;
-                // Consulta solo si el sector cambió, para no repetir llamadas
-                if (!Objects.equals(elegido, selectedSectorId)) {
-                    selectedSectorId = elegido;
-                    cargarPrestadores();
+                if (ignoreSpinnerEvent) {
+                    ignoreSpinnerEvent = false;
+                    return;
                 }
+                if (position == 0) {
+                    selectedSectorId = null;
+                } else if (position - 1 < sectoresList.size()) {
+                    selectedSectorId = sectoresList.get(position - 1).id;
+                }
+                cargarPrestadores();
             }
 
             @Override
@@ -129,7 +119,8 @@ public class CatalogoActivity extends AppCompatActivity {
 
     private void cargarCatalogosIniciales() {
         cargarOficios();
-        cargarSectores(); // al terminar, selecciona el sector inicial y busca
+        cargarSectores();
+        cargarPrestadores();
     }
 
     private void cargarOficios() {
@@ -152,60 +143,36 @@ public class CatalogoActivity extends AppCompatActivity {
 
     private void renderChipsOficios() {
         binding.chipGroupOficios.removeAllViews();
-        for (String codigo : ORDEN_OFICIOS) {
-            for (OficioDto oficio : oficiosList) {
-                if (codigo.equals(oficio.codigo)) {
-                    binding.chipGroupOficios.addView(createFilterChip(oficio));
-                }
-            }
+
+        Chip chipTodos = createFilterChip(getString(R.string.catalogo_todos_oficios), null, null);
+        chipTodos.setChecked(selectedOficioCodigo == null);
+        binding.chipGroupOficios.addView(chipTodos);
+
+        for (OficioDto oficio : oficiosList) {
+            Chip chip = createFilterChip(oficio.nombre, oficio.codigo, oficio.id);
+            chip.setChecked(oficio.codigo != null && oficio.codigo.equals(selectedOficioCodigo));
+            binding.chipGroupOficios.addView(chip);
         }
-        pintarChips();
     }
 
-    private Chip createFilterChip(OficioDto oficio) {
+    private Chip createFilterChip(String label, String codigo, Integer oficioId) {
         Chip chip = new Chip(this);
         chip.setId(View.generateViewId());
-        chip.setTag(oficio.codigo);
-        chip.setText("gasfiteria".equals(oficio.codigo) ? "Gasfiter\u00eda" : oficio.nombre);
-        float dp = getResources().getDisplayMetrics().density;
-        chip.setEnsureMinTouchTargetSize(false);
-        chip.setChipMinHeight(41f * dp);
-        chip.setChipCornerRadius(21f * dp);
-        chip.setChipStrokeWidth(dp);
-        chip.setChipStartPadding(9f * dp);
-        chip.setChipEndPadding(9f * dp);
-        chip.setTextSize(13f);
-        chip.setTypeface(ResourcesCompat.getFont(this, R.font.lato_bold));
-        chip.setTextColor(ContextCompat.getColor(this, R.color.fig_green_dark));
+        chip.setText(label);
+        chip.setCheckable(true);
+        chip.setClickable(true);
+        chip.setCheckedIconVisible(false);
+        chip.setChipCornerRadius(48f);
+        chip.setChipStrokeWidth(2f);
+        chip.setChipBackgroundColorResource(R.color.chip_bg_selector);
+        chip.setChipStrokeColorResource(R.color.chip_stroke_selector);
+        chip.setTextColor(getResources().getColorStateList(R.color.chip_text_selector, getTheme()));
         chip.setOnClickListener(v -> {
-            boolean repetido = oficio.codigo.equals(selectedOficioCodigo);
-            selectedOficioCodigo = repetido ? null : oficio.codigo;
-            selectedOficioId = repetido ? null : oficio.id;
+            selectedOficioCodigo = codigo;
+            selectedOficioId = oficioId;
             cargarPrestadores();
         });
         return chip;
-    }
-
-    // Con filtro marca el oficio elegido; sin filtro, los que hay en la lista
-    private void pintarChips() {
-        for (int i = 0; i < binding.chipGroupOficios.getChildCount(); i++) {
-            Chip chip = (Chip) binding.chipGroupOficios.getChildAt(i);
-            Object codigo = chip.getTag();
-            boolean on = selectedOficioCodigo != null
-                    ? selectedOficioCodigo.equals(codigo) : hayOficio(codigo);
-            chip.setChipBackgroundColorResource(on ? R.color.fig_soft : R.color.fig_white);
-            chip.setChipStrokeColorResource(on ? R.color.fig_green : R.color.fig_border);
-        }
-    }
-
-    private boolean hayOficio(Object codigo) {
-        for (PrestadorDto p : visibles) {
-            if (p.oficios == null) continue;
-            for (OficioDto o : p.oficios) {
-                if (o.codigo != null && o.codigo.equals(codigo)) return true;
-            }
-        }
-        return false;
     }
 
     private void cargarSectores() {
@@ -217,12 +184,10 @@ public class CatalogoActivity extends AppCompatActivity {
                     sectoresList.addAll(response.body());
                     renderSpinnerSectores();
                 }
-                cargarPrestadores();
             }
 
             @Override
             public void onFailure(@NonNull Call<List<SectorDto>> call, @NonNull Throwable t) {
-                cargarPrestadores();
                 showError("No se pudieron cargar los sectores: " + t.getLocalizedMessage());
             }
         });
@@ -230,31 +195,18 @@ public class CatalogoActivity extends AppCompatActivity {
 
     private void renderSpinnerSectores() {
         List<String> labels = new ArrayList<>();
-        labels.add(getString(R.string.home_sector_todos));
+        labels.add(getString(R.string.catalogo_todos_sectores));
         for (SectorDto s : sectoresList) {
             labels.add(s.nombre);
         }
         ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(
                 this,
-                R.layout.item_spinner_sector,
+                android.R.layout.simple_spinner_item,
                 labels
         );
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        ignoreSpinnerEvent = true;
         binding.spinnerSectores.setAdapter(spinnerAdapter);
-        seleccionarSectorInicial();
-    }
-
-    private void seleccionarSectorInicial() {
-        selectedSectorId = null;
-        int posicion = 0;
-        for (int i = 0; i < sectoresList.size(); i++) {
-            if (SECTOR_INICIAL.equals(sectoresList.get(i).nombre)) {
-                posicion = i + 1;
-                selectedSectorId = sectoresList.get(i).id;
-                break;
-            }
-        }
-        binding.spinnerSectores.setSelection(posicion, false);
     }
 
     private void cargarPrestadores() {
@@ -278,9 +230,6 @@ public class CatalogoActivity extends AppCompatActivity {
                             PrestadoresPageDto page = response.body();
                             List<PrestadorDto> items = page.items != null ? page.items : new ArrayList<>();
                             adapter.submitList(items);
-                            visibles.clear();
-                            visibles.addAll(items);
-                            pintarChips();
 
                             String sufijo = page.total == 1 ? " disponible" : " disponibles";
                             binding.tvCantidadResultados.setText(page.total + sufijo);
@@ -305,16 +254,16 @@ public class CatalogoActivity extends AppCompatActivity {
     private void limpiarFiltros() {
         selectedOficioCodigo = null;
         selectedOficioId = null;
-        seleccionarSectorInicial();
-        cargarPrestadores();
-    }
-
-    private void verTodos() {
-        selectedOficioCodigo = null;
-        selectedOficioId = null;
         selectedSectorId = null;
-        if (binding.spinnerSectores.getCount() > 0) {
-            binding.spinnerSectores.setSelection(0, false);
+        if (binding.chipGroupOficios.getChildCount() > 0) {
+            View first = binding.chipGroupOficios.getChildAt(0);
+            if (first instanceof Chip) {
+                ((Chip) first).setChecked(true);
+            }
+        }
+        if (binding.spinnerSectores.getAdapter() != null && binding.spinnerSectores.getCount() > 0) {
+            ignoreSpinnerEvent = true;
+            binding.spinnerSectores.setSelection(0);
         }
         cargarPrestadores();
     }
@@ -338,17 +287,6 @@ public class CatalogoActivity extends AppCompatActivity {
 
     private void hideError() {
         binding.tvCatalogoError.setVisibility(View.GONE);
-    }
-
-    private void confirmarCierreSesion() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.cerrar_sesion_pregunta)
-                .setNegativeButton(R.string.cancelar, null)
-                .setPositiveButton(R.string.cerrar_sesion_ok, (d, w) -> {
-                    sessionManager.clearSession();
-                    volverALogin();
-                })
-                .show();
     }
 
     private void volverALogin() {
