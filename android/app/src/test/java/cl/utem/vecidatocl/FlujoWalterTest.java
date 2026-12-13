@@ -32,10 +32,7 @@ import cl.utem.vecidatocl.ui.prestadores.PerfilPrestadorActivity;
 import cl.utem.vecidatocl.ui.servicios.CrearServicioActivity;
 import cl.utem.vecidatocl.util.IntentExtras;
 
-/**
- * Verifica el flujo del Carril 2 (Plan de Trabajo): Login -> Catalogo con filtros -> Perfil -> CrearServicio.
- * Se ejecuta en JVM con Robolectric (USE_MOCK = true), sin emulador.
- */
+/** Pruebas del flujo login, catálogo, perfil y solicitud, sin emulador (Robolectric). */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class FlujoWalterTest {
@@ -116,9 +113,9 @@ public class FlujoWalterTest {
         assertTrue("Debe mostrar prestadores de demo", todos >= 2);
 
         com.google.android.material.chip.ChipGroup g = a.findViewById(R.id.chipGroupOficios);
-        assertEquals("Todos + 4 oficios", 5, g.getChildCount());
+        assertEquals("4 oficios, como en la Figura 7b", 4, g.getChildCount());
         int minimo = todos;
-        for (int i = 1; i < g.getChildCount(); i++) {
+        for (int i = 0; i < g.getChildCount(); i++) {
             ((Chip) g.getChildAt(i)).performClick();
             idle();
             int n = cantidadTarjetas(a);
@@ -162,7 +159,10 @@ public class FlujoWalterTest {
         assertEquals(View.VISIBLE, p.findViewById(R.id.layoutContenidoPerfil).getVisibility());
         assertTrue(p.findViewById(R.id.btnSolicitarServicio).isEnabled());
 
-        p.findViewById(R.id.btnSolicitarServicio).performClick();
+        android.widget.TextView boton = p.findViewById(R.id.btnSolicitarServicio);
+        assertEquals("Solicitar servicio", boton.getText().toString());
+        assertEquals(View.VISIBLE, p.findViewById(R.id.tvPerfilDescripcion).getVisibility());
+        boton.performClick();
         Intent aCrear = Shadows.shadowOf(p).getNextStartedActivity();
         assertEquals(CrearServicioActivity.class.getName(), aCrear.getComponent().getClassName());
         assertEquals(id, aCrear.getStringExtra(IntentExtras.EXTRA_PRESTADOR_ID));
