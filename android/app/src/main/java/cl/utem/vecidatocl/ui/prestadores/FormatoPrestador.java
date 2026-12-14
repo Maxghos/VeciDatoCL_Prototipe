@@ -9,6 +9,9 @@ import cl.utem.vecidatocl.data.model.OficioDto;
 final class FormatoPrestador {
 
     static String iniciales(String nombre) {
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return "VD";
+        }
         String[] partes = nombre.trim().split("\\s+");
         if (partes.length == 0 || partes[0].isEmpty()) {
             return "VD";
@@ -25,10 +28,14 @@ final class FormatoPrestador {
         }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < lista.size(); i++) {
-            if (i > 0) sb.append(" · ");
-            sb.append(lista.get(i).nombre);
+            OficioDto o = lista.get(i);
+            if (o == null || o.nombre == null || o.nombre.trim().isEmpty()) {
+                continue;
+            }
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(o.nombre);
         }
-        return sb.toString();
+        return sb.length() > 0 ? sb.toString() : "Oficio domiciliario";
     }
 
     private FormatoPrestador() {

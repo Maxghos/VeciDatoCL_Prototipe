@@ -8,6 +8,7 @@ import com.google.gson.reflect.TypeToken;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Recuerda en el teléfono los servicios creados desde esta app (id + datos para la lista).
@@ -49,7 +50,7 @@ public final class ServiciosLocales {
         Entrada previa = null;
         int posicion = 0; // nuevo: arriba de todo
         for (int i = 0; i < lista.size(); i++) {
-            if (s.id.equals(lista.get(i).servicioId)) {
+            if (Objects.equals(s.id, lista.get(i).servicioId)) {
                 previa = lista.remove(i);
                 posicion = i; // actualización: conserva su lugar en la lista
                 break;
@@ -69,10 +70,27 @@ public final class ServiciosLocales {
 
     /** Nombre del prestador recordado para un servicio (si la API no lo envía). */
     public static synchronized String nombrePrestador(Context c, String servicioId) {
+        if (servicioId == null) return null;
         for (Entrada e : listar(c)) {
-            if (e.servicioId.equals(servicioId)) return e.prestadorNombre;
+            if (e != null && Objects.equals(e.servicioId, servicioId)) return e.prestadorNombre;
         }
         return null;
+    }
+
+    /** Quita un servicio específico de la lista local (p. ej. si el servidor responde 404). */
+    public static synchronized void eliminar(Context c, String servicioId) {
+        if (servicioId == null) return;
+        List<Entrada> lista = listar(c);
+        boolean cambio = false;
+        for (int i = lista.size() - 1; i >= 0; i--) {
+            if (lista.get(i) != null && Objects.equals(lista.get(i).servicioId, servicioId)) {
+                lista.remove(i);
+                cambio = true;
+            }
+        }
+        if (cambio) {
+            prefs(c).edit().putString(CLAVE, new Gson().toJson(lista)).apply();
+        }
     }
 
     public static synchronized void borrarTodo(Context c) {

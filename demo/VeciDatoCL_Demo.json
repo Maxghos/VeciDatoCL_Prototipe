@@ -2,7 +2,7 @@
   "info": {
     "name": "VeciDatoCL · Demo en vivo (18 dic.)",
     "_postman_id": "8b6c1f0e-5d1a-4c7e-9a0b-000000000014",
-    "description": "Kit Demo (Carril 3 · Ian Tseng), alineado con backend/contracts/api_demo.md.\n\nOrden = guion de la presentación:\n0) Preparación: login de Cliente A, Prestador B y Tercero C (POST /v1/auth/login) + catálogos.\n1) Flujo: perfil y búsqueda de Prestador B (sin teléfono), Cliente A crea la solicitud.\n2) Prestador B acepta (después se pulsa «Actualizar estado» en Android).\n3) Bloqueos en vivo: E02, E03, E04, E06, E07, sin token y transición inválida.\n\nUsar con el environment 'VeciDatoCL · Local'. Para aceptar un servicio creado desde la\napp Android, pegar su id en la variable de colección servicio_id.",
+    "description": "Kit Demo (Carril 3 · Ian Tseng), alineado con backend/contracts/api_demo.md.\n\nOrden = guion de la presentación:\n0) Preparación: login de Cliente A, Prestador B y Tercero C (POST /v1/auth/login) + catálogos + perfil público de Prestador B (puebla oficio_id, oficio_codigo y sector_id).\n1) Flujo: búsqueda filtrada de Prestador B (sin teléfono), Cliente A crea la solicitud y consulta estado.\n2) Prestador B acepta (después se pulsa «Actualizar estado» en Android).\n3) Bloqueos en vivo: E02, E03, E04, E06, E07, E23 (PATCH cliente_id inmutable), sin token y transición inválida.\n\nUsar con el environment 'VeciDatoCL · Local'. Para aceptar un servicio creado desde la\napp Android, usar «Copiar ID» en DetalleServicioActivity y pegarlo en la variable de colección servicio_id.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -32,15 +32,15 @@
     },
     {
       "key": "oficio_id",
-      "value": ""
+      "value": "2"
     },
     {
       "key": "oficio_codigo",
-      "value": ""
+      "value": "gasfiteria"
     },
     {
       "key": "sector_id",
-      "value": ""
+      "value": "1"
     },
     {
       "key": "servicio_id",
@@ -222,19 +222,14 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "1 · Flujo principal (Cliente A)",
-      "item": [
+        },
         {
           "name": "GET /v1/prestadores/{id_b} (perfil público)",
           "request": {
             "method": "GET",
             "header": [],
             "url": "{{base_url}}/v1/prestadores/{{id_b}}",
-            "description": "Perfil de Prestador B. Guarda su primer oficio declarado y su primer sector de cobertura (así el POST cumple la FK oficio_del_prestador)."
+            "description": "Perfil de Prestador B. Puebla oficio_id, oficio_codigo (preferencia gasfiteria) y sector_id antes de Android o la carpeta 3 (así el POST cumple la FK oficio_del_prestador)."
           },
           "event": [
             {
@@ -249,14 +244,20 @@
                   "  pm.expect(p.oficios.length).to.be.above(0);",
                   "  pm.expect(p.sectores.length).to.be.above(0);",
                   "});",
-                  "pm.collectionVariables.set(\"oficio_id\", p.oficios[0].id);",
-                  "pm.collectionVariables.set(\"oficio_codigo\", p.oficios[0].codigo);",
-                  "pm.collectionVariables.set(\"sector_id\", p.sectores[0].id);"
+                  "const gasf = p.oficios.find(o => o.codigo === \"gasfiteria\") || p.oficios[0];",
+                  "pm.collectionVariables.set(\"oficio_id\", String(gasf.id));",
+                  "pm.collectionVariables.set(\"oficio_codigo\", gasf.codigo);",
+                  "pm.collectionVariables.set(\"sector_id\", String(p.sectores[0].id));"
                 ]
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "1 · Flujo principal (Cliente A)",
+      "item": [
         {
           "name": "GET /v1/prestadores?oficio&sector (filtros)",
           "request": {
@@ -736,6 +737,61 @@
                   "pm.test(\"409 CONFLICTO_ESTADO\", () => {",
                   "  pm.response.to.have.status(409);",
                   "  pm.expect(pm.response.json().codigo).to.eql(\"CONFLICTO_ESTADO\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E23 · PATCH /v1/servicios/{id} → 405 (cliente_id inmutable)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_a}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/v1/servicios/{{servicio_id}}",
+            "description": "E23: petición adulterada PATCH para cambiar cliente_id se rechaza (405 o 403) y el registro no muta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": \"{{id_c}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 o 405 (cliente_id inmutable)\", () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([403, 405]);",
+                  "});",
+                  "const baseUrl = pm.variables.replaceIn(\"{{base_url}}\").replace(/\\/+$/, \"\");",
+                  "const servicioId = pm.collectionVariables.get(\"servicio_id\");",
+                  "const tokenA = pm.collectionVariables.get(\"token_a\");",
+                  "const idA = pm.collectionVariables.get(\"id_a\");",
+                  "pm.sendRequest({",
+                  "  url: `${baseUrl}/v1/servicios/${servicioId}`,",
+                  "  method: \"GET\",",
+                  "  header: { \"Authorization\": `Bearer ${tokenA}` }",
+                  "}, (err, res) => {",
+                  "  pm.test(\"cliente_id no cambió en el servicio\", () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "    pm.expect(res.json().cliente_id).to.eql(idA);",
+                  "  });",
                   "});"
                 ]
               }

@@ -8,6 +8,7 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -16,7 +17,10 @@ import androidx.lifecycle.ViewModelProvider;
 import java.util.List;
 import java.util.Locale;
 
+import cl.utem.vecidatocl.data.session.SessionManager;
 import cl.utem.vecidatocl.databinding.ActivityCrearServicioBinding;
+import cl.utem.vecidatocl.ui.auth.LoginActivity;
+import cl.utem.vecidatocl.ui.servicios.data.ApiError;
 import cl.utem.vecidatocl.ui.servicios.data.DatosDemo;
 import cl.utem.vecidatocl.ui.servicios.data.ItemCatalogo;
 import cl.utem.vecidatocl.ui.servicios.data.Servicio;
@@ -62,6 +66,7 @@ public class CrearServicioActivity extends AppCompatActivity {
     private ActivityCrearServicioBinding b;
     private CrearServicioViewModel vm;
     private String prestadorNombre;
+    private boolean redirigiendoLogin = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,12 +116,12 @@ public class CrearServicioActivity extends AppCompatActivity {
         b.dropOficio.setOnItemClickListener((parent, view, pos, id) -> {
             vm.oficioSeleccionado = (ItemCatalogo) parent.getItemAtPosition(pos);
             b.layoutOficio.setError(null);
-            vm.datosCambiaron();
+            notificarCambioDatos(texto());
         });
         b.dropSector.setOnItemClickListener((parent, view, pos, id) -> {
             vm.sectorSeleccionado = (ItemCatalogo) parent.getItemAtPosition(pos);
             b.layoutSector.setError(null);
-            vm.datosCambiaron();
+            notificarCambioDatos(texto());
         });
         b.layoutDescripcion.setCounterMaxLength(ValidadorSolicitud.DESCRIPCION_MAX);
         b.inputDescripcion.addTextChangedListener(new TextWatcher() {
@@ -130,10 +135,11 @@ public class CrearServicioActivity extends AppCompatActivity {
 
             @Override
             public void afterTextChanged(Editable s) {
-                vm.datosCambiaron();
+                String textoActual = s == null ? "" : s.toString();
+                notificarCambioDatos(textoActual);
                 // Si ya se mostró un error y el texto ahora es válido, se limpia al instante.
                 if (b.layoutDescripcion.getError() != null
-                        && ValidadorSolicitud.validarDescripcion(s.toString()) == null) {
+                        && ValidadorSolicitud.validarDescripcion(textoActual) == null) {
                     b.layoutDescripcion.setError(null);
                 }
             }
@@ -151,6 +157,12 @@ public class CrearServicioActivity extends AppCompatActivity {
         });
     }
 
+    private void notificarCambioDatos(String descripcion) {
+        String oficioId = vm.oficioSeleccionado != null ? vm.oficioSeleccionado.id : null;
+        String sectorId = vm.sectorSeleccionado != null ? vm.sectorSeleccionado.id : null;
+        vm.datosCambiaron(oficioId, sectorId, descripcion);
+    }
+
     private void observar() {
         vm.getOpciones().observe(this, r -> {
             boolean cargando = r.tipo == Recurso.Tipo.CARGANDO;
@@ -158,6 +170,7 @@ public class CrearServicioActivity extends AppCompatActivity {
             b.grupoErrorCatalogos.setVisibility(r.tipo == Recurso.Tipo.ERROR ? View.VISIBLE : View.GONE);
             b.btnEnviar.setEnabled(r.tipo == Recurso.Tipo.EXITO);
             if (r.tipo == Recurso.Tipo.ERROR) {
+                if (manejarNoAutenticado(r.error)) return;
                 b.txtErrorCatalogos.setText("No se pudo cargar el perfil del prestador. " + r.error.mensajeUsuario());
             } else if (r.tipo == Recurso.Tipo.EXITO) {
                 if (prestadorNombre == null || prestadorNombre.trim().isEmpty()) {
@@ -188,9 +201,26 @@ public class CrearServicioActivity extends AppCompatActivity {
             if (r.tipo == Recurso.Tipo.EXITO) {
                 irAlDetalle(r.datos);
             } else if (r.tipo == Recurso.Tipo.ERROR) {
+                if (manejarNoAutenticado(r.error)) return;
                 mostrarErrorEnvio(r.error.mensajeUsuario());
             }
         });
+    }
+
+    private boolean manejarNoAutenticado(ApiError error) {
+        if (error != null && (error.status == 401 || ApiError.NO_AUTENTICADO.equals(error.codigo))) {
+            if (!redirigiendoLogin) {
+                redirigiendoLogin = true;
+                new SessionManager(this).clearSessionAndLocalData();
+                Toast.makeText(this, "Tu sesión expiró. Inicia sesión nuevamente.", Toast.LENGTH_LONG).show();
+                Intent login = new Intent(this, LoginActivity.class);
+                login.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(login);
+                finish();
+            }
+            return true;
+        }
+        return false;
     }
 
     private void llenar(AutoCompleteTextView drop, List<ItemCatalogo> items, ItemCatalogo seleccionado) {

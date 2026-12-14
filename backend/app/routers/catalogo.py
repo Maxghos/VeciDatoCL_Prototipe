@@ -46,8 +46,14 @@ def _build_prestador_item(
 ) -> PrestadorItemOut:
     raw_oficios = row.get("oficios") or []
     raw_sectores = row.get("sectores") or []
-    oficios = [oficios_by_code[c] for c in raw_oficios if c in oficios_by_code]
-    sectores = [sectores_by_id[s] for s in raw_sectores if s in sectores_by_id]
+    oficios = sorted(
+        (oficios_by_code[c] for c in raw_oficios if c in oficios_by_code),
+        key=lambda x: x.id,
+    )
+    sectores = sorted(
+        (sectores_by_id[s] for s in raw_sectores if s in sectores_by_id),
+        key=lambda x: x.id,
+    )
     promedio = row.get("promedio")
     return PrestadorItemOut(
         id=row["perfil_id"],
@@ -114,8 +120,14 @@ def listar_prestadores(
 
     if oficio is not None and oficio.strip():
         oficio_clean = oficio.strip()
-        if oficio_clean.isdigit():
-            found = oficios_by_id.get(int(oficio_clean))
+        if oficio_clean.isascii() and oficio_clean.isdigit():
+            try:
+                oficio_num = int(oficio_clean)
+            except ValueError:
+                return PrestadoresPageOut(items=[], page=page, size=size, total=0)
+            if not (1 <= oficio_num <= 32767):
+                return PrestadoresPageOut(items=[], page=page, size=size, total=0)
+            found = oficios_by_id.get(oficio_num)
             if found is None:
                 return PrestadoresPageOut(items=[], page=page, size=size, total=0)
             oficio_codigo = found.codigo
@@ -126,14 +138,28 @@ def listar_prestadores(
 
     if sector is not None and sector.strip():
         sector_clean = sector.strip()
-        if not sector_clean.isdigit() or int(sector_clean) < 1:
+        if not (sector_clean.isascii() and sector_clean.isdigit()):
             raise ApiError(
                 422,
                 "VALIDACION",
                 "El parámetro sector debe ser un entero positivo.",
             )
+        try:
+            sector_val = int(sector_clean)
+        except ValueError as exc:
+            raise ApiError(
+                422,
+                "VALIDACION",
+                "El parámetro sector debe ser un entero positivo.",
+            ) from exc
+        if not (1 <= sector_val <= 32767):
+            raise ApiError(
+                422,
+                "VALIDACION",
+                "El parámetro sector debe ser un entero entre 1 y 32767.",
+            )
         conditions.append("%s = ANY(vp.sectores)")
-        params.append(int(sector_clean))
+        params.append(sector_val)
 
     where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 

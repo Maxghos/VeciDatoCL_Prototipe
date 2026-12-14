@@ -10,7 +10,7 @@ final class FichaDemo {
     static final int CONFIRMADOS = 48;
 
     static boolean aplica(String id) {
-        return PRESTADOR_ID.equalsIgnoreCase(id);
+        return false;
     }
 
     private FichaDemo() {

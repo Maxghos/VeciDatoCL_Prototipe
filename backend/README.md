@@ -81,13 +81,19 @@ Para exponer el backend conectado a Supabase Cloud hacia Android sin depender de
 
 1. Configurar las variables de entorno directamente en el panel de **Render** (*Environment*) o en **GitHub Codespaces** (*Secrets*), **sin crear ni subir archivos `.env` al repositorio** (nunca hacer commit de `.env`):
    - `AUTH_MODE=supabase`
-   - `DATABASE_URL` (URI del Pooler de Supabase con `?sslmode=require`)
+   - `DATABASE_URL`: URI del Pooler de Supabase **con `?sslmode=require` al final** (obligatorio en entornos cloud).
    - `SUPABASE_URL`
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
+   - `WEB_CONCURRENCY=1`: mantener **1 solo worker** (`--workers 1`), ya que `IdempotencyStore` vive en memoria de proceso en TT1.
 2. Usar como comando de arranque (en Render instalar con `pip install -r backend/requirements.txt` y abrir el puerto que inyecta `${PORT}`):
-   ```bash
-   uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --app-dir backend
-   ```
+   - Si el **Root Directory** es la raíz del repositorio (o en Codespaces):
+     ```bash
+     uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --app-dir backend
+     ```
+   - Si configuraste `backend` como **Root Directory** en Render, omite `--app-dir backend`:
+     ```bash
+     uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1
+     ```
 3. Verificar `GET /health` (`{"status":"ok","db":"ok","auth_mode":"supabase"}`) y, en Codespaces, marcar el puerto `8000` como **Public** antes de compilar el APK con `-PAPI_BASE_URL=https://<tu-url>/`.
 

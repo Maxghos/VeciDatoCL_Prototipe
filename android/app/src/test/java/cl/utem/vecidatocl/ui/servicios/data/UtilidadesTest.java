@@ -46,6 +46,23 @@ public class UtilidadesTest {
     }
 
     @Test
+    public void jwt_rechazaTokensMalformadosOSinExp() {
+        assertTrue(JwtUtil.estaVencido(null, 100));
+        assertTrue(JwtUtil.estaVencido("no-es-jwt", 100));
+        assertTrue(JwtUtil.estaVencido("mock.jwt.cliente.1111", 100));
+        assertTrue(JwtUtil.estaVencido("solo.dos", 100));
+        assertTrue(JwtUtil.estaVencido("hdr.pay.", 100));
+        assertTrue(JwtUtil.estaVencido(jwt("{\"sub\":\"aaaa-1111\"}"), 100));
+        assertTrue(JwtUtil.estaVencido(jwt("{\"sub\":\"aaaa-1111\",\"exp\":\"no-num\"}"), 100));
+
+        String vigente = jwt("{\"sub\":\"aaaa-1111\",\"exp\":5000}");
+        assertTrue(JwtUtil.esJwtRealVigente(vigente, 4999));
+        assertFalse(JwtUtil.esJwtRealVigente(vigente, 5000));
+        assertFalse(JwtUtil.esJwtRealVigente("mock.jwt.cliente.1111", 100));
+        assertFalse(JwtUtil.esJwtRealVigente(jwt("{\"sub\":\"aaaa-1111\"}"), 100));
+    }
+
+    @Test
     public void estado_desdeApi() {
         assertEquals(EstadoServicio.ACEPTADO, EstadoServicio.desdeApi(" Aceptado "));
         assertEquals(EstadoServicio.DESCONOCIDO, EstadoServicio.desdeApi("en_curso"));

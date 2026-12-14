@@ -92,6 +92,18 @@
                     android:textSize="15sp"
                     android:fontFamily="@font/lato_regular"
                     android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/tvAvisoRol"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_banner_blue"
+                    android:padding="10dp"
+                    android:visibility="gone"
+                    android:textColor="@color/veci_blue_accent"
+                    android:textSize="12.5sp"
+                    android:fontFamily="@font/lato_bold"
+                    android:includeFontPadding="false" />
                 <LinearLayout
                     android:id="@+id/boxBusqueda"
                     android:layout_width="match_parent"
@@ -239,7 +251,8 @@
                     android:id="@+id/tvCantidadResultados"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:visibility="gone"
+                    android:layout_marginBottom="8dp"
+                    android:visibility="visible"
                     android:textColor="@color/fig_muted"
                     android:textSize="12sp"
                     android:fontFamily="@font/lato_regular"

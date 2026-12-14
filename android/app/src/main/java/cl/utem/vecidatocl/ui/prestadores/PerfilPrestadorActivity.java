@@ -17,6 +17,7 @@ import cl.utem.vecidatocl.data.model.PrestadorDto;
 import cl.utem.vecidatocl.data.model.SectorRefDto;
 import cl.utem.vecidatocl.data.network.ApiClient;
 import cl.utem.vecidatocl.data.network.ApiErrorParser;
+import cl.utem.vecidatocl.data.session.SessionManager;
 import cl.utem.vecidatocl.databinding.ActivityPerfilPrestadorBinding;
 import cl.utem.vecidatocl.ui.servicios.CrearServicioActivity;
 import cl.utem.vecidatocl.util.IntentExtras;
@@ -28,6 +29,7 @@ import retrofit2.Response;
 public class PerfilPrestadorActivity extends AppCompatActivity {
 
     private ActivityPerfilPrestadorBinding binding;
+    private SessionManager sessionManager;
 
     private String prestadorId;
     private int filtroOficioId = -1;
@@ -36,10 +38,12 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
     private PrestadorDto currentPrestador;
     private int selectedOficioId = -1;
     private int selectedSectorId = -1;
+    private Call<PrestadorDto> perfilCall;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sessionManager = new SessionManager(this);
         binding = ActivityPerfilPrestadorBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -61,15 +65,31 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
         cargarPerfil();
     }
 
+    @Override
+    protected void onDestroy() {
+        if (perfilCall != null) {
+            perfilCall.cancel();
+            perfilCall = null;
+        }
+        super.onDestroy();
+    }
+
     private void cargarPerfil() {
         binding.pbPerfil.setVisibility(View.VISIBLE);
         binding.tvPerfilError.setVisibility(View.GONE);
         binding.layoutContenidoPerfil.setVisibility(View.GONE);
         binding.btnSolicitarServicio.setEnabled(false);
 
-        ApiClient.getApi(this).getPrestador(prestadorId).enqueue(new Callback<PrestadorDto>() {
+        if (perfilCall != null) {
+            perfilCall.cancel();
+        }
+        perfilCall = ApiClient.getApi(this).getPrestador(prestadorId);
+        perfilCall.enqueue(new Callback<PrestadorDto>() {
             @Override
             public void onResponse(@NonNull Call<PrestadorDto> call, @NonNull Response<PrestadorDto> response) {
+                if (call.isCanceled() || isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.pbPerfil.setVisibility(View.GONE);
                 if (response.isSuccessful() && response.body() != null) {
                     currentPrestador = response.body();
@@ -81,8 +101,14 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(@NonNull Call<PrestadorDto> call, @NonNull Throwable t) {
+                if (call.isCanceled() || isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.pbPerfil.setVisibility(View.GONE);
-                mostrarError("Error de conexión al cargar perfil: " + t.getLocalizedMessage());
+                String detalle = t.getLocalizedMessage();
+                mostrarError(detalle != null && !detalle.trim().isEmpty()
+                        ? "Error de conexión al cargar perfil: " + detalle
+                        : "Error de conexión al cargar perfil.");
             }
         });
     }
@@ -94,8 +120,13 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
         binding.tvPerfilIniciales.setText(FormatoPrestador.iniciales(nombre));
         binding.imgPerfilFoto.setVisibility(ficha ? View.VISIBLE : View.GONE);
         binding.layoutShowcase.setVisibility(ficha ? View.VISIBLE : View.GONE);
-        binding.tvPerfilDescripcion.setVisibility(View.VISIBLE);
-        binding.tvPerfilDescripcion.setText(p.descripcion);
+
+        boolean tieneDesc = p.descripcion != null && !p.descripcion.trim().isEmpty();
+        binding.tvPerfilDescripcion.setVisibility(tieneDesc ? View.VISIBLE : View.GONE);
+        if (tieneDesc) {
+            binding.tvPerfilDescripcion.setText(p.descripcion.trim());
+        }
+
         binding.tvPerfilRegistrados.setText(String.valueOf(
                 ficha ? FichaDemo.REGISTRADOS : p.trabajosRegistrados));
         binding.tvPerfilConfirmados.setText(String.valueOf(
@@ -122,7 +153,17 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
 
         elegirOficioYSector(p);
         binding.layoutContenidoPerfil.setVisibility(View.VISIBLE);
-        binding.btnSolicitarServicio.setEnabled(selectedOficioId > 0 && selectedSectorId > 0);
+
+        if (esAdmin()) {
+            binding.btnSolicitarServicio.setEnabled(false);
+            binding.tvPerfilCoordina.setText(R.string.perfil_aviso_admin);
+        } else {
+            binding.btnSolicitarServicio.setEnabled(selectedOficioId > 0 && selectedSectorId > 0);
+        }
+    }
+
+    private boolean esAdmin() {
+        return sessionManager != null && "admin".equalsIgnoreCase(sessionManager.getRol());
     }
 
     private String nombreMostrado(PrestadorDto p) {
@@ -151,6 +192,10 @@ public class PerfilPrestadorActivity extends AppCompatActivity {
     }
 
     private void lanzarCrearServicio() {
+        if (esAdmin()) {
+            Toast.makeText(this, R.string.perfil_aviso_admin, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (currentPrestador == null || selectedOficioId <= 0 || selectedSectorId <= 0) {
             Toast.makeText(this, "El prestador no tiene oficio o sector publicado.", Toast.LENGTH_SHORT).show();
             return;

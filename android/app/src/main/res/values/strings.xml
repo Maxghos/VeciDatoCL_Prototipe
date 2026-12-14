@@ -15,8 +15,8 @@
     <string name="login_demo_cliente_a">Cliente A (Ana)</string>
     <string name="login_demo_prestador_b">Prestador B (Bruno)</string>
     <string name="login_footer_privacy">Demo académica TT1 · Sin pagos ni chat interno · Privacidad por diseño (Ley 21.719).</string>
-    <string name="login_mode_mock">Modo Mock local activo (USE_MOCK = true)</string>
-    <string name="login_mode_api">Conectado a API FastAPI (10.0.2.2:8000)</string>
+    <string name="login_mode_mock">Modo simulado (USE_MOCK = true)</string>
+    <string name="login_mode_api">API: %1$s</string>
 
     <!-- Catálogo (Figura 7b) -->
     <string name="catalogo_subtitulo">Tu hogar, en buenas manos.</string>

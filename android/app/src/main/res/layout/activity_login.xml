@@ -313,11 +313,13 @@
             android:focusable="true" />
         <TextView
             android:id="@+id/tvModoConexion"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:visibility="visible"
             android:textColor="@color/fig_muted"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:fontFamily="@font/lato_regular"
             android:includeFontPadding="false" />
     </LinearLayout>
