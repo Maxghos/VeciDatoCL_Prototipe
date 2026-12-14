@@ -1,0 +1,76 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'cl.utem.vecidatocl'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "cl.utem.vecidatocl"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0-tt1-demo"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        // Regla anti-bloqueo (Plan de Trabajo Demo TT1):
+        // Por defecto (merge de integración): USE_MOCK = false apuntando a FastAPI (10.0.2.2:8000).
+        // Se puede sobreescribir con -PUSE_MOCK=true o -PAPI_BASE_URL=https://<url>/
+        def useMock = (project.findProperty("USE_MOCK") ?: "false").toString()
+        def apiBaseUrl = (project.findProperty("API_BASE_URL") ?: "http://10.0.2.2:8000/").toString()
+        if (!apiBaseUrl.endsWith("/")) {
+            apiBaseUrl = apiBaseUrl + "/"
+        }
+        buildConfigField "boolean", "USE_MOCK", useMock
+        buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+        viewBinding true
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-livedata:2.8.7'
+
+    // Red y JSON (alineado con backend/contracts/api_demo.md)
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+    implementation 'com.google.code.gson:gson:2.11.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
+    testImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+}

@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- C2 · Estado del servicio (Acotación Figma: badge solicitado/aceptado/rechazado, fecha UTC y prestador) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorSurface"
+        app:navigationContentDescription="Volver"
+        app:navigationIcon="@drawable/servicios_ic_arrow_back"
+        app:title="Estado del servicio" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progresoAccion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="invisible" />
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipe"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="16dp">
+
+                <!-- Carga inicial -->
+                <com.google.android.material.progressindicator.CircularProgressIndicator
+                    android:id="@+id/progresoInicial"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="64dp"
+                    android:indeterminate="true" />
+
+                <!-- Error sin datos previos (404 / 403 / sin red) -->
+                <LinearLayout
+                    android:id="@+id/grupoError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="48dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/txtError"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="@color/servicios_error" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnReintentar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="Reintentar" />
+                </LinearLayout>
+
+                <!-- Contenido -->
+                <LinearLayout
+                    android:id="@+id/contenido"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="?attr/materialCardViewElevatedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/txtCodigo"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                                <TextView
+                                    android:id="@+id/badgeEstado"
+                                    style="@style/Servicios.Badge"
+                                    android:accessibilityLiveRegion="polite" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/txtExplicacion"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                            <TextView style="@style/Servicios.Etiqueta" android:text="Prestador" />
+                            <TextView android:id="@+id/txtPrestador" style="@style/Servicios.Valor" />
+
+                            <TextView style="@style/Servicios.Etiqueta" android:text="Oficio" />
+                            <TextView android:id="@+id/txtOficio" style="@style/Servicios.Valor" />
+
+                            <TextView style="@style/Servicios.Etiqueta" android:text="Sector" />
+                            <TextView android:id="@+id/txtSector" style="@style/Servicios.Valor" />
+
+                            <TextView style="@style/Servicios.Etiqueta" android:text="Descripción" />
+                            <TextView android:id="@+id/txtDescripcion" style="@style/Servicios.Valor" />
+
+                            <TextView style="@style/Servicios.Etiqueta" android:text="Creado (fecha del servidor)" />
+                            <TextView android:id="@+id/txtFechaUtc" style="@style/Servicios.Valor" android:fontFamily="monospace" />
+                            <TextView
+                                android:id="@+id/txtFechaChile"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="@color/servicios_texto_secundario" />
+
+                            <LinearLayout
+                                android:id="@+id/filaAceptado"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <TextView style="@style/Servicios.Etiqueta" android:text="Aceptado (fecha del servidor)" />
+                                <TextView android:id="@+id/txtAceptadoUtc" style="@style/Servicios.Valor" android:fontFamily="monospace" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnActualizar"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="16dp"
+                        android:text="Actualizar estado"
+                        app:icon="@drawable/servicios_ic_refresh"
+                        app:iconGravity="textStart" />
+
+                    <TextView
+                        android:id="@+id/txtUltimaConsulta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="@color/servicios_texto_secundario" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCancelar"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Cancelar solicitud"
+                        android:textColor="@color/servicios_error"
+                        android:visibility="gone"
+                        app:strokeColor="@color/servicios_error" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMisServicios"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Ver mis servicios" />
+
+                    <!-- Solo USE_MOCK = true: simula lo que en vivo hace Prestador B desde Postman -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardDemo"
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/servicios_demo_fondo"
+                        app:strokeColor="@color/servicios_demo_borde">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Modo demo (sin servidor)"
+                                android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Simula la respuesta del prestador y luego pulsa «Actualizar estado»."
+                                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+                            <LinearLayout
+                                android:id="@+id/grupoSimulacion"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSimularAceptar"
+                                    style="@style/Widget.Material3.Button.TonalButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Prestador acepta" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnSimularRechazar"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:text="Prestador rechaza" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/txtDemoFinal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="El servicio ya fue respondido: no hay más transiciones."
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+            </FrameLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

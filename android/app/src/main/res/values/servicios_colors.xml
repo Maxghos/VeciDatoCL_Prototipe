@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CARRIL 3: colores de los badges de estado (fondo suave + texto con contraste AA). -->
+<resources>
+    <color name="servicios_solicitado_fondo">#FEF3C7</color>
+    <color name="servicios_solicitado_texto">#92400E</color>
+    <color name="servicios_aceptado_fondo">#DCFCE7</color>
+    <color name="servicios_aceptado_texto">#166534</color>
+    <color name="servicios_rechazado_fondo">#FEE2E2</color>
+    <color name="servicios_rechazado_texto">#991B1B</color>
+    <color name="servicios_neutro_fondo">#E5E7EB</color>
+    <color name="servicios_neutro_texto">#374151</color>
+    <color name="servicios_error">#B3261E</color>
+    <color name="servicios_texto_secundario">#6B7280</color>
+    <color name="servicios_demo_fondo">#FFF7ED</color>
+    <color name="servicios_demo_borde">#FDBA74</color>
+</resources>

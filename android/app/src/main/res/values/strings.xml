@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VeciDatoCL</string>
+    <string name="comuna_puente_alto">Puente Alto</string>
+    <string name="tu_comunidad">TU COMUNIDAD</string>
+
+    <!-- Login (Figura 7a) -->
+    <string name="login_badge">Personas reales. Oficios de confianza.</string>
+    <string name="login_headline">Buenas manos,\nen Puente Alto.</string>
+    <string name="login_subtitle">Conecta con prestadores de carpintería, gasfitería sanitaria, pintura y cerrajería con evidencia verificable.</string>
+    <string name="login_email_hint">Correo electrónico</string>
+    <string name="login_password_hint">Contraseña</string>
+    <string name="login_btn">Iniciar sesión</string>
+    <string name="login_demo_label">Accesos rápidos de demostración TT1:</string>
+    <string name="login_demo_cliente_a">Cliente A (Ana)</string>
+    <string name="login_demo_prestador_b">Prestador B (Bruno)</string>
+    <string name="login_footer_privacy">Demo académica TT1 · Sin pagos ni chat interno · Privacidad por diseño (Ley 21.719).</string>
+    <string name="login_mode_mock">Modo Mock local activo (USE_MOCK = true)</string>
+    <string name="login_mode_api">Conectado a API FastAPI (10.0.2.2:8000)</string>
+
+    <!-- Catálogo (Figura 7b) -->
+    <string name="catalogo_subtitulo">Tu hogar, en buenas manos.</string>
+    <string name="catalogo_banner_ia">Clasificador IA en CPU: disponible en fase TT2. Usa la búsqueda manual por oficio y sector.</string>
+    <string name="catalogo_oficio_label">Oficio</string>
+    <string name="catalogo_sector_label">Sector de Puente Alto</string>
+    <string name="catalogo_resultados_titulo">Prestadores en tu sector</string>
+    <string name="catalogo_todos_oficios">Todos</string>
+    <string name="catalogo_todos_sectores">Todos los sectores de Puente Alto</string>
+    <string name="catalogo_ver_perfil">Ver perfil →</string>
+    <string name="catalogo_sin_resultados">No encontramos prestadores publicados para esa combinación de oficio y sector.</string>
+    <string name="catalogo_limpiar_filtros">Limpiar filtros</string>
+    <string name="catalogo_cerrar_sesion">Salir</string>
+
+    <!-- Perfil Prestador (Figura 7c) -->
+    <string name="perfil_titulo">Perfil del prestador</string>
+    <string name="perfil_trabajos_registrados">trabajos registrados</string>
+    <string name="perfil_trabajos_confirmados">trabajos confirmados</string>
+    <string name="perfil_sin_valoraciones">Sin valoraciones públicas todavía</string>
+    <string name="perfil_oficios_titulo">Oficio para la solicitud</string>
+    <string name="perfil_sectores_titulo">Sector de cobertura en Puente Alto</string>
+    <string name="perfil_privacidad_aviso">Teléfono protegido por privacidad (RF09). El contacto se gestiona al registrar una solicitud de servicio.</string>
+    <string name="perfil_btn_solicitar">Solicitar servicio</string>
+    <string name="perfil_fase_tt2_nota">Portafolio fotográfico y reseñas completas: fase TT2.</string>
+
+    <!-- Stubs Carril 3 (Ian Tseng) -->
+    <string name="crear_servicio_titulo">Solicitar servicio</string>
+    <string name="detalle_servicio_titulo">Detalle del servicio</string>
+</resources>
