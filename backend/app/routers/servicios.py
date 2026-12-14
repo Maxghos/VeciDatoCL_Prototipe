@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import JSONResponse
 import psycopg
 
@@ -23,9 +23,7 @@ from app.schemas import (
 router = APIRouter(prefix="/v1/servicios", tags=["Servicios y evidencia"])
 
 
-def _fetch_servicio(conn: psycopg.Connection, servicio_id: UUID) -> dict | None:
-    return conn.execute(
-        """
+_SELECT_SERVICIO = """
         SELECT
           s.id,
           s.cliente_id,
@@ -47,10 +45,30 @@ def _fetch_servicio(conn: psycopg.Connection, servicio_id: UUID) -> dict | None:
         JOIN perfiles pf_p ON pf_p.id = s.prestador_id
         JOIN oficios o ON o.id = s.oficio_id
         JOIN sectores sec ON sec.id = s.sector_id
-        WHERE s.id = %s
-        """,
-        (servicio_id,),
-    ).fetchone()
+"""
+
+
+def _fetch_servicio(conn: psycopg.Connection, servicio_id: UUID) -> dict | None:
+    return conn.execute(_SELECT_SERVICIO + " WHERE s.id = %s", (servicio_id,)).fetchone()
+
+
+@router.get(
+    "",
+    response_model=list[ServicioOut],
+    responses={401: {"model": ErrorResponse}},
+    summary="Solicitudes recibidas por el prestador autenticado (paginado)",
+)
+def listar_recibidas(
+    actor: Annotated[Actor, Depends(get_current_actor)],
+    conn: Annotated[psycopg.Connection, Depends(get_conn)],
+    page: Annotated[int, Query(ge=1, le=1000)] = 1,
+    size: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> list[ServicioOut]:
+    rows = conn.execute(
+        _SELECT_SERVICIO + " WHERE s.prestador_id = %s ORDER BY s.creado_en DESC, s.id LIMIT %s OFFSET %s",
+        (actor.id, size, (page - 1) * size),
+    ).fetchall()
+    return [ServicioOut(**row) for row in rows]
 
 
 @router.post(

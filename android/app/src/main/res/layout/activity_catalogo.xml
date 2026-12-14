@@ -359,37 +359,6 @@
                 android:background="@drawable/bg_tab_on" />
         </LinearLayout>
         <LinearLayout
-            android:id="@+id/navTrabajos"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:src="@drawable/ic_briefcase"
-                android:importantForAccessibility="no" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="7dp"
-                android:text="@string/nav_trabajos"
-                android:textColor="@color/fig_muted"
-                android:textSize="11.5sp"
-                android:fontFamily="@font/lato_regular"
-                android:includeFontPadding="false" />
-            <View
-                android:layout_width="17dp"
-                android:layout_height="3dp"
-                android:layout_marginTop="5dp"
-                android:background="@drawable/bg_tab_on"
-                android:visibility="invisible" />
-        </LinearLayout>
-        <LinearLayout
             android:id="@+id/navContactados"
             android:layout_width="0dp"
             android:layout_height="match_parent"

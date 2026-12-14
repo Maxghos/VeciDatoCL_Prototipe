@@ -42,9 +42,9 @@ import cl.utem.vecidatocl.mock.MockApiService;
 import cl.utem.vecidatocl.ui.auth.LoginActivity;
 import cl.utem.vecidatocl.ui.prestadores.CatalogoActivity;
 import cl.utem.vecidatocl.ui.prestadores.PerfilPrestadorActivity;
+import cl.utem.vecidatocl.ui.prestadores.PrestadorInicioActivity;
 import cl.utem.vecidatocl.ui.servicios.CrearServicioActivity;
 import cl.utem.vecidatocl.ui.servicios.DetalleServicioActivity;
-import cl.utem.vecidatocl.ui.servicios.MisServiciosActivity;
 import cl.utem.vecidatocl.ui.servicios.data.ApiError;
 import cl.utem.vecidatocl.ui.servicios.data.CrearServicioRequest;
 import cl.utem.vecidatocl.ui.servicios.data.DatosDemo;
@@ -252,15 +252,28 @@ public class FlujoWalterTest {
     }
 
     @Test
-    public void catalogo_clickNavTrabajos_abreMisServiciosActivity() {
+    public void catalogo_delCliente_noMuestraMisTrabajos() {
         CatalogoActivity a = abrirCatalogoLogueado();
         idle();
-        a.findViewById(R.id.navTrabajos).performClick();
+        assertEquals(null, a.findViewById(R.id.navTrabajos));
+    }
+
+    @Test
+    public void login_comoPrestador_abreSuInicioConSuPerfil() {
+        LoginActivity l = Robolectric.buildActivity(LoginActivity.class).setup().get();
+        l.findViewById(R.id.btnDemoPrestadorB).performClick();
+        l.findViewById(R.id.btnIniciarSesion).performClick();
         idle();
 
-        Intent next = Shadows.shadowOf(a).getNextStartedActivity();
-        assertNotNull(next);
-        assertEquals(MisServiciosActivity.class.getName(), next.getComponent().getClassName());
+        Intent next = Shadows.shadowOf(l).getNextStartedActivity();
+        assertEquals(PrestadorInicioActivity.class.getName(), next.getComponent().getClassName());
+
+        PrestadorInicioActivity p = Robolectric.buildActivity(PrestadorInicioActivity.class).setup().get();
+        idle();
+        TextView nombre = p.findViewById(R.id.etNombre);
+        assertEquals("Bruno Gasfiter", nombre.getText().toString());
+        p.findViewById(R.id.navTrabajos).performClick();
+        assertEquals(View.VISIBLE, p.findViewById(R.id.panelTrabajos).getVisibility());
     }
 
     @Test

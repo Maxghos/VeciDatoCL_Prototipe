@@ -3,8 +3,10 @@ package cl.utem.vecidatocl.ui.servicios.data;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -99,6 +101,16 @@ public class MockServiciosStore {
             throw prohibido();
         }
         return s.copia();
+    }
+
+    /** Solicitudes dirigidas a este prestador, más recientes primero. */
+    public synchronized List<Servicio> listarRecibidas(String actorId) {
+        exigirActor(actorId);
+        List<Servicio> recibidas = new ArrayList<>();
+        for (Servicio s : servicios.values()) {
+            if (actorId.equalsIgnoreCase(s.prestadorId)) recibidas.add(0, s.copia());
+        }
+        return recibidas.size() > 20 ? new ArrayList<>(recibidas.subList(0, 20)) : recibidas;
     }
 
     public synchronized Servicio aceptar(String actorId, String servicioId) {

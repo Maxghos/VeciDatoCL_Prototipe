@@ -14,6 +14,7 @@ from app.db import close_pool, get_conn, init_pool
 from app.errors import ApiError, register_exception_handlers
 from app.routers.auth import router as auth_router
 from app.routers.catalogo import router as catalogo_router
+from app.routers.perfil import router as perfil_router
 from app.routers.servicios import router as servicios_router
 
 
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(catalogo_router)
     app.include_router(servicios_router)
+    app.include_router(perfil_router)
 
     @app.get("/health", tags=["Sistema"])
     def health(

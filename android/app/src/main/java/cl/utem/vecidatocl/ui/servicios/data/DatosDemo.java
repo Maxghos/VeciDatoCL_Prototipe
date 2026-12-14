@@ -67,9 +67,19 @@ public final class DatosDemo {
             Collections.singletonList(OFICIOS.get(2)),
             Arrays.asList(SECTORES.get(0), SECTORES.get(2), SECTORES.get(7)));
 
+    /** Cambios que Prestador B guardó en su perfil (modo mock). */
+    private static volatile PrestadorPublico prestadorBEditado;
+
+    public static void publicarPrestadorB(PrestadorPublico editado) {
+        prestadorBEditado = editado;
+    }
+
     /** Perfil simulado para cualquier id, alineado con MockApiService y seed_demo.sql. */
     public static PrestadorPublico prestador(String id) {
-        if (PRESTADOR_B_ID.equalsIgnoreCase(id)) return PRESTADOR_B;
+        if (PRESTADOR_B_ID.equalsIgnoreCase(id)) {
+            PrestadorPublico editado = prestadorBEditado;
+            return editado != null ? editado : PRESTADOR_B;
+        }
         if (PRESTADOR_CARP_ID.equalsIgnoreCase(id)) return PRESTADOR_CARP;
         if (PRESTADOR_PINT_ID.equalsIgnoreCase(id)) return PRESTADOR_PINT;
         return new PrestadorPublico(id, null, OFICIOS, SECTORES);

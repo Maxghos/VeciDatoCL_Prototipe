@@ -111,6 +111,17 @@ public class ApiServiciosRepo implements ServiciosRepository {
     }
 
     @Override
+    public void listarRecibidas(ResultCallback<List<Servicio>> cb) {
+        api.listarRecibidas(20).enqueue(new Adaptador<>(cb, l -> l));
+    }
+
+    @Override
+    public void responder(String servicioId, boolean aceptar, ResultCallback<Servicio> cb) {
+        (aceptar ? api.aceptarServicio(servicioId) : api.rechazarServicio(servicioId))
+                .enqueue(new Adaptador<>(cb, s -> s));
+    }
+
+    @Override
     public void cancelarServicio(String servicioId, ResultCallback<Servicio> cb) {
         api.cancelarServicio(servicioId).enqueue(new Adaptador<>(new ResultCallback<JsonElement>() {
             @Override

@@ -15,6 +15,7 @@ import cl.utem.vecidatocl.data.model.CrearRevisionRequest;
 import cl.utem.vecidatocl.data.model.CrearServicioRequest;
 import cl.utem.vecidatocl.data.model.LoginRequest;
 import cl.utem.vecidatocl.data.model.LoginResponse;
+import cl.utem.vecidatocl.data.model.MiPerfilDto;
 import cl.utem.vecidatocl.data.model.OficioDto;
 import cl.utem.vecidatocl.data.model.PrestadorDto;
 import cl.utem.vecidatocl.data.model.PrestadoresPageDto;
@@ -23,6 +24,9 @@ import cl.utem.vecidatocl.data.model.SectorDto;
 import cl.utem.vecidatocl.data.model.SectorRefDto;
 import cl.utem.vecidatocl.data.model.ServicioDto;
 import cl.utem.vecidatocl.data.network.VeciDatoApi;
+import cl.utem.vecidatocl.ui.servicios.data.DatosDemo;
+import cl.utem.vecidatocl.ui.servicios.data.ItemCatalogo;
+import cl.utem.vecidatocl.ui.servicios.data.PrestadorPublico;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.ResponseBody;
@@ -60,6 +64,7 @@ public class MockApiService implements VeciDatoApi {
     private final Map<String, ServicioDto> servicios = new LinkedHashMap<>();
     private final Map<String, ServicioDto> idempotencyCache = new LinkedHashMap<>();
     private MockAccount activeAccount;
+    private String telefonoPrestadorB = "+56922222222";
 
     private static final class MockAccount {
         final String id;
@@ -145,7 +150,7 @@ public class MockApiService implements VeciDatoApi {
                 17
         );
 
-        this.prestadores = Collections.unmodifiableList(Arrays.asList(bruno, diego, elena));
+        this.prestadores = new ArrayList<>(Arrays.asList(bruno, diego, elena));
 
         registerAccount(new MockAccount(CLIENTE_A_ID, CLIENTE_A_EMAIL, "cliente", "Ana Cliente"));
         registerAccount(new MockAccount(PRESTADOR_B_ID, PRESTADOR_B_EMAIL, "prestador", "Bruno Gasfiter"));
@@ -392,6 +397,54 @@ public class MockApiService implements VeciDatoApi {
     @Override
     public Call<RevisionDto> crearRevision(String servicioId, CrearRevisionRequest request) {
         return errorCall(403, "PROHIBIDO", "Acción reservada al cliente asociado sobre evidencia vigente.");
+    }
+
+    // El único prestador con cuenta en el mock es Bruno (índice 0)
+    @Override
+    public Call<MiPerfilDto> getMiPerfil() {
+        PrestadorDto p = prestadores.get(0);
+        MiPerfilDto dto = new MiPerfilDto();
+        dto.nombreVisible = p.nombreVisible;
+        dto.telefono = telefonoPrestadorB;
+        dto.descripcion = p.descripcion;
+        dto.oficioIds = new ArrayList<>();
+        for (OficioDto o : p.oficios) dto.oficioIds.add(o.id);
+        dto.sectorIds = new ArrayList<>();
+        for (SectorRefDto s : p.sectores) dto.sectorIds.add(s.id);
+        return successCall(dto);
+    }
+
+    @Override
+    public Call<MiPerfilDto> actualizarMiPerfil(MiPerfilDto nuevo) {
+        if (nuevo == null || nuevo.nombreVisible == null || nuevo.nombreVisible.trim().length() < 2
+                || nuevo.oficioIds == null || nuevo.oficioIds.isEmpty()
+                || nuevo.sectorIds == null || nuevo.sectorIds.isEmpty()) {
+            return errorCall(422, "VALIDACION", "Completa nombre, rubro y sector.");
+        }
+        PrestadorDto actual = prestadores.get(0);
+        List<OficioDto> misOficios = new ArrayList<>();
+        List<ItemCatalogo> oficiosForm = new ArrayList<>();
+        for (OficioDto o : oficios) {
+            if (nuevo.oficioIds.contains(o.id)) {
+                misOficios.add(o);
+                oficiosForm.add(new ItemCatalogo(String.valueOf(o.id), o.codigo, o.nombre));
+            }
+        }
+        List<SectorRefDto> misSectores = new ArrayList<>();
+        List<ItemCatalogo> sectoresForm = new ArrayList<>();
+        for (SectorDto s : sectores) {
+            if (nuevo.sectorIds.contains(s.id)) {
+                misSectores.add(new SectorRefDto(s.id, s.nombre));
+                sectoresForm.add(new ItemCatalogo(String.valueOf(s.id), null, s.nombre));
+            }
+        }
+        String nombre = nuevo.nombreVisible.trim();
+        prestadores.set(0, new PrestadorDto(actual.id, nombre, nuevo.descripcion, misOficios, misSectores,
+                actual.promedio, actual.nValoraciones, actual.trabajosRegistrados, actual.trabajosConfirmados));
+        telefonoPrestadorB = nuevo.telefono;
+        // El formulario de solicitud del modo mock lee estos mismos datos
+        DatosDemo.publicarPrestadorB(new PrestadorPublico(actual.id, nombre, oficiosForm, sectoresForm));
+        return getMiPerfil();
     }
 
     private <T> Call<T> successCall(T body) {

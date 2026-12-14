@@ -31,7 +31,6 @@ import cl.utem.vecidatocl.data.network.ApiErrorParser;
 import cl.utem.vecidatocl.data.session.SessionManager;
 import cl.utem.vecidatocl.databinding.ActivityCatalogoBinding;
 import cl.utem.vecidatocl.ui.auth.LoginActivity;
-import cl.utem.vecidatocl.ui.servicios.MisServiciosActivity;
 import cl.utem.vecidatocl.util.IntentExtras;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -72,6 +71,12 @@ public class CatalogoActivity extends AppCompatActivity {
 
         if (!sessionManager.isLoggedIn()) {
             volverALogin();
+            return;
+        }
+
+        if ("prestador".equalsIgnoreCase(sessionManager.getRol())) {
+            startActivity(new Intent(this, PrestadorInicioActivity.class));
+            finish();
             return;
         }
 
@@ -142,9 +147,6 @@ public class CatalogoActivity extends AppCompatActivity {
         if ("admin".equalsIgnoreCase(rol)) {
             binding.tvAvisoRol.setText(R.string.catalogo_aviso_rol_admin);
             binding.tvAvisoRol.setVisibility(View.VISIBLE);
-        } else if ("prestador".equalsIgnoreCase(rol)) {
-            binding.tvAvisoRol.setText(R.string.catalogo_aviso_rol_prestador);
-            binding.tvAvisoRol.setVisibility(View.VISIBLE);
         } else {
             binding.tvAvisoRol.setVisibility(View.GONE);
         }
@@ -163,8 +165,6 @@ public class CatalogoActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.proximamente_tt2, Toast.LENGTH_SHORT).show();
         binding.boxBusqueda.setOnClickListener(avisoTt2);
         binding.btnNotificaciones.setOnClickListener(avisoTt2);
-        binding.navTrabajos.setOnClickListener(v ->
-                startActivity(new Intent(this, MisServiciosActivity.class)));
         binding.navContactados.setOnClickListener(avisoTt2);
         binding.tvCambiar.setOnClickListener(avisoTt2);
         binding.tvVerTodos.setOnClickListener(v -> verTodos());

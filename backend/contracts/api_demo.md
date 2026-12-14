@@ -208,3 +208,13 @@ Al pulsar **«Solicitar servicio»** desde `PerfilPrestadorActivity` hacia `Crea
 - `EXTRA_SECTOR_ID` (`int` — `SectorRefOut.id` del sector elegido o del primer sector de cobertura)
 
 Esto garantiza que `POST /v1/servicios` cumpla siempre la clave foránea compuesta `oficio_del_prestador (prestador_id, oficio_id)` de `schema.sql`.
+
+## Rutas de la vista del prestador (agregadas 14-12)
+
+| Método y ruta | Quién | Respuesta |
+|---|---|---|
+| `GET /v1/servicios?page=1&size=20` | autenticado (lista lo recibido como prestador) | `[ServicioOut]`, más recientes primero |
+| `GET /v1/perfil/prestador` | rol prestador | `{nombre_visible, telefono, descripcion, oficio_ids, sector_ids}` |
+| `PUT /v1/perfil/prestador` | rol prestador | mismo cuerpo; `409` si quita un rubro con solicitudes |
+
+El teléfono solo lo ve su dueño: las rutas públicas de prestadores no lo entregan.

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prestador_saludo">Hola, %1$s</string>
+    <string name="prestador_nav_perfil">Mi perfil</string>
+    <string name="prestador_salir">Cerrar sesión</string>
+    <string name="prestador_perfil_titulo">Mi perfil de prestador</string>
+    <string name="prestador_nombre">Nombre visible</string>
+    <string name="prestador_telefono">Teléfono celular (opcional)</string>
+    <string name="prestador_telefono_privado">Privado: no se muestra a los clientes.</string>
+    <string name="prestador_descripcion">Información sobre tu trabajo</string>
+    <string name="prestador_rubros">Rubros</string>
+    <string name="prestador_sectores">Sectores donde atiendes</string>
+    <string name="prestador_guardar">Guardar perfil</string>
+    <string name="prestador_guardado">Perfil guardado</string>
+    <string name="prestador_error_nombre">Escribe al menos 2 caracteres</string>
+    <string name="prestador_error_telefono">Usa el formato +569 y 8 dígitos</string>
+    <string name="prestador_error_seleccion">Elige al menos un rubro y un sector</string>
+    <string name="prestador_error_red">No se pudo conectar. Intenta nuevamente.</string>
+    <string name="prestador_solicitudes_titulo">Solicitudes recibidas</string>
+    <string name="prestador_actualizar">Actualizar</string>
+    <string name="prestador_sin_solicitudes">Todavía no tienes solicitudes.</string>
+    <string name="prestador_solicitud_titulo">%1$s · %2$s</string>
+    <string name="prestador_aceptar">Aceptar</string>
+    <string name="prestador_rechazar">Rechazar</string>
+    <string name="prestador_rechazar_pregunta">¿Rechazar esta solicitud?</string>
+</resources>

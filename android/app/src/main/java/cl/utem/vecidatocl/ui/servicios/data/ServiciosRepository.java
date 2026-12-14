@@ -32,4 +32,14 @@ public interface ServiciosRepository {
      * ServiciosRepoProvider.CANCELAR_HABILITADO es true.
      */
     void cancelarServicio(String servicioId, ResultCallback<Servicio> cb);
+
+    /** GET /v1/servicios: solicitudes recibidas por el prestador, más recientes primero (máx. 20). */
+    default void listarRecibidas(ResultCallback<List<Servicio>> cb) {
+        cb.onError(new ApiError(501, ApiError.DESCONOCIDO, "No disponible"));
+    }
+
+    /** POST /v1/servicios/{id}/aceptar o /rechazar (solo el prestador asociado). */
+    default void responder(String servicioId, boolean aceptar, ResultCallback<Servicio> cb) {
+        cb.onError(new ApiError(501, ApiError.DESCONOCIDO, "No disponible"));
+    }
 }

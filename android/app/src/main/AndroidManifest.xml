@@ -30,6 +30,12 @@
             android:name=".ui.prestadores.CatalogoActivity"
             android:exported="false" />
 
+        <!-- Inicio del prestador: su perfil y las solicitudes recibidas -->
+        <activity
+            android:name=".ui.prestadores.PrestadorInicioActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 3. Perfil público del prestador sin teléfono (Carril 2 · Walter Olarte) -->
         <activity
             android:name=".ui.prestadores.PerfilPrestadorActivity"

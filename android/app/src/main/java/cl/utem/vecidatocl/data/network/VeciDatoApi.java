@@ -6,6 +6,7 @@ import cl.utem.vecidatocl.data.model.CrearRevisionRequest;
 import cl.utem.vecidatocl.data.model.CrearServicioRequest;
 import cl.utem.vecidatocl.data.model.LoginRequest;
 import cl.utem.vecidatocl.data.model.LoginResponse;
+import cl.utem.vecidatocl.data.model.MiPerfilDto;
 import cl.utem.vecidatocl.data.model.OficioDto;
 import cl.utem.vecidatocl.data.model.PrestadorDto;
 import cl.utem.vecidatocl.data.model.PrestadoresPageDto;
@@ -18,6 +19,7 @@ import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
 
@@ -81,4 +83,11 @@ public interface VeciDatoApi {
             @Path("id") String servicioId,
             @Body CrearRevisionRequest request
     );
+
+    // Perfil propio del prestador
+    @GET("v1/perfil/prestador")
+    Call<MiPerfilDto> getMiPerfil();
+
+    @PUT("v1/perfil/prestador")
+    Call<MiPerfilDto> actualizarMiPerfil(@Body MiPerfilDto perfil);
 }

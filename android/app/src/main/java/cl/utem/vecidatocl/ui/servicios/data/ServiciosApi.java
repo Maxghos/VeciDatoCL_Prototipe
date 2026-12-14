@@ -3,17 +3,19 @@ package cl.utem.vecidatocl.ui.servicios.data;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.List;
+
 import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
+import retrofit2.http.Query;
 
 /**
  * Rutas del contrato congelado que consume el módulo de servicios.
  * El header Authorization: Bearer &lt;jwt&gt; lo agrega un interceptor en {@link ApiServiciosRepo}.
- * (Aceptar/rechazar los ejecuta Prestador B desde Postman/Swagger en la demo, por eso no están aquí.)
  */
 public interface ServiciosApi {
 
@@ -38,6 +40,15 @@ public interface ServiciosApi {
     @POST("v1/servicios")
     Call<Servicio> crearServicio(@Header("Idempotency-Key") String idempotencyKey,
                                  @Body CrearServicioRequest body);
+
+    @GET("v1/servicios")
+    Call<List<Servicio>> listarRecibidas(@Query("size") int size);
+
+    @POST("v1/servicios/{id}/aceptar")
+    Call<Servicio> aceptarServicio(@Path("id") String servicioId);
+
+    @POST("v1/servicios/{id}/rechazar")
+    Call<Servicio> rechazarServicio(@Path("id") String servicioId);
 
     @GET("v1/servicios/{id}")
     Call<Servicio> obtenerServicio(@Path("id") String servicioId);

@@ -91,6 +91,18 @@ public class MockServiciosRepo implements ServiciosRepository {
         diferir(() -> store.cancelar(activeUserId(), servicioId), cb);
     }
 
+    @Override
+    public void listarRecibidas(ResultCallback<List<Servicio>> cb) {
+        diferir(() -> store.listarRecibidas(activeUserId()), cb);
+    }
+
+    @Override
+    public void responder(String servicioId, boolean aceptar, ResultCallback<Servicio> cb) {
+        diferir(() -> aceptar
+                ? store.aceptar(activeUserId(), servicioId)
+                : store.rechazar(activeUserId(), servicioId), cb);
+    }
+
     // ---- Solo para el modo demo: simula lo que en vivo hará Prestador B desde Postman/Swagger ----
     // Actúa como el prestador del propio servicio, así funciona con cualquier id que envíe el Perfil.
 

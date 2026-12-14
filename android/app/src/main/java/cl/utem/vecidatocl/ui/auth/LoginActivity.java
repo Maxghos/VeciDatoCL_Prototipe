@@ -19,11 +19,12 @@ import cl.utem.vecidatocl.data.session.SessionManager;
 import cl.utem.vecidatocl.databinding.ActivityLoginBinding;
 import cl.utem.vecidatocl.mock.MockApiService;
 import cl.utem.vecidatocl.ui.prestadores.CatalogoActivity;
+import cl.utem.vecidatocl.ui.prestadores.PrestadorInicioActivity;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-/** Inicio de sesión: valida los datos, guarda la sesión y abre el catálogo. */
+/** Inicio de sesión: valida los datos, guarda la sesión y abre el inicio según el rol. */
 public class LoginActivity extends AppCompatActivity {
 
     private static final String STATE_FORM = "form_visible";
@@ -38,7 +39,7 @@ public class LoginActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
 
         if (sessionManager.isLoggedIn()) {
-            goToCatalogo();
+            goToInicio();
             return;
         }
 
@@ -138,7 +139,7 @@ public class LoginActivity extends AppCompatActivity {
                 setLoading(false);
                 if (response.isSuccessful() && response.body() != null) {
                     sessionManager.saveSession(response.body());
-                    goToCatalogo();
+                    goToInicio();
                 } else {
                     showError(ApiErrorParser.parseMessage(response, "No fue posible iniciar sesión."));
                 }
@@ -173,8 +174,9 @@ public class LoginActivity extends AppCompatActivity {
         binding.tvLoginError.setVisibility(View.GONE);
     }
 
-    private void goToCatalogo() {
-        Intent intent = new Intent(this, CatalogoActivity.class);
+    private void goToInicio() {
+        boolean prestador = "prestador".equalsIgnoreCase(sessionManager.getRol());
+        Intent intent = new Intent(this, prestador ? PrestadorInicioActivity.class : CatalogoActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();

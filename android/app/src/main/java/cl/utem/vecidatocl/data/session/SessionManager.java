@@ -38,6 +38,10 @@ public class SessionManager {
                 .apply();
     }
 
+    public void guardarNombre(String nombreVisible) {
+        prefs.edit().putString(KEY_NOMBRE_VISIBLE, nombreVisible).apply();
+    }
+
     public String getAccessToken() {
         return prefs.getString(KEY_ACCESS_TOKEN, null);
     }
