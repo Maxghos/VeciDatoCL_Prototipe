@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 from datetime import UTC, datetime
 import json
+import threading
 from typing import Any
 from uuid import uuid4
 
@@ -389,6 +391,189 @@ def test_stub_evidencias_en_servicio_aceptado_retorna_501(
     )
     assert resp.status_code == 501
     assert resp.json()["codigo"] == "NO_IMPLEMENTADO_TT2"
+
+
+def _forged_jwt(header: dict[str, Any], payload: dict[str, Any], sig: str = "ZmFrZQ") -> str:
+    def _b64(obj: dict[str, Any]) -> str:
+        raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+        return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+    return f"{_b64(header)}.{_b64(payload)}.{sig}"
+
+
+def test_jwt_forjados_retornan_401_json(api_client: httpx.Client) -> None:
+    dummy_payload = {"sub": str(uuid4()), "exp": 9999999999}
+    forged_tokens = [
+        _forged_jwt({"alg": "none", "typ": "JWT"}, dummy_payload, sig=""),
+        _forged_jwt({"alg": "RS256", "typ": "JWT"}, dummy_payload),
+        _forged_jwt({"alg": "ES256", "typ": "JWT", "kid": "unknown-kid-audit"}, dummy_payload),
+        _forged_jwt({}, dummy_payload),
+        _forged_jwt({"alg": "HS384", "typ": "JWT"}, dummy_payload),
+    ]
+    target = f"/v1/servicios/{uuid4()}"
+    for token in forged_tokens:
+        resp = api_client.get(target, headers={"Authorization": f"Bearer {token}"})
+        assert resp.status_code == 401, resp.text
+        assert resp.headers.get("content-type", "").startswith("application/json")
+        assert resp.json()["codigo"] == "NO_AUTENTICADO"
+
+
+def test_cors_wildcard_no_permite_credentials(api_client: httpx.Client) -> None:
+    origin = "https://evil.example.com"
+    preflight = api_client.options(
+        "/v1/servicios",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert preflight.status_code in (200, 204), preflight.text
+    assert preflight.headers.get("access-control-allow-credentials", "").lower() != "true"
+
+    get_resp = api_client.get("/v1/oficios", headers={"Origin": origin})
+    assert get_resp.status_code == 200, get_resp.text
+    assert get_resp.headers.get("access-control-allow-credentials", "").lower() != "true"
+
+
+def test_catalogo_unicode_y_orden_bruno(
+    api_client: httpx.Client,
+    prestador_b_info: dict[str, Any],
+) -> None:
+    resp_sector = api_client.get("/v1/prestadores?sector=%C2%B2")
+    assert resp_sector.status_code == 422, resp_sector.text
+    assert resp_sector.json()["codigo"] == "VALIDACION"
+
+    resp_oficio = api_client.get("/v1/prestadores?oficio=%C2%B2")
+    assert resp_oficio.status_code == 200, resp_oficio.text
+    assert resp_oficio.json()["total"] == 0
+    assert resp_oficio.json()["items"] == []
+
+    resp_bruno = api_client.get(f"/v1/prestadores/{prestador_b_info['prestador_id']}")
+    assert resp_bruno.status_code == 200, resp_bruno.text
+    bruno = resp_bruno.json()
+    assert bruno["oficios"][0]["codigo"] == "gasfiteria"
+    oficio_ids = [o["id"] for o in bruno["oficios"]]
+    assert oficio_ids == sorted(oficio_ids)
+    sector_ids = [s["id"] for s in bruno["sectores"]]
+    assert sector_ids == sorted(sector_ids)
+
+
+def test_validacion_smallint_json_malformado_y_email(
+    api_client: httpx.Client,
+    auth_a: dict[str, Any],
+    prestador_b_info: dict[str, Any],
+) -> None:
+    resp_oficio = api_client.post(
+        "/v1/servicios",
+        headers=auth_a["headers"],
+        json={
+            "prestador_id": prestador_b_info["prestador_id"],
+            "oficio_id": 99999,
+            "sector_id": prestador_b_info["sector_id"],
+            "descripcion": "Oficio fuera de rango smallint",
+        },
+    )
+    assert resp_oficio.status_code == 422, resp_oficio.text
+    assert resp_oficio.json()["codigo"] == "VALIDACION"
+
+    resp_sector = api_client.post(
+        "/v1/servicios",
+        headers=auth_a["headers"],
+        json={
+            "prestador_id": prestador_b_info["prestador_id"],
+            "oficio_id": prestador_b_info["oficio_id"],
+            "sector_id": 99999,
+            "descripcion": "Sector fuera de rango smallint",
+        },
+    )
+    assert resp_sector.status_code == 422, resp_sector.text
+    assert resp_sector.json()["codigo"] == "VALIDACION"
+
+    resp_version = api_client.post(
+        f"/v1/servicios/{uuid4()}/revisiones",
+        headers=auth_a["headers"],
+        json={"tipo": "confirmacion", "version": 99999},
+    )
+    assert resp_version.status_code == 422, resp_version.text
+    assert resp_version.json()["codigo"] == "VALIDACION"
+
+    resp_bad_json_login = api_client.post(
+        "/v1/auth/login",
+        headers={"Content-Type": "application/json"},
+        content=b'{"email": ',
+    )
+    assert resp_bad_json_login.status_code == 400, resp_bad_json_login.text
+    assert resp_bad_json_login.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+    resp_bad_json_srv = api_client.post(
+        "/v1/servicios",
+        headers={**auth_a["headers"], "Content-Type": "application/json"},
+        content=b"{bad json",
+    )
+    assert resp_bad_json_srv.status_code == 400, resp_bad_json_srv.text
+    assert resp_bad_json_srv.json()["codigo"] == "SOLICITUD_INVALIDA"
+
+    resp_bad_email = api_client.post(
+        "/v1/auth/login",
+        json={"email": "not-an-email", "password": "DemoVeciDato2026!"},
+    )
+    assert resp_bad_email.status_code == 422, resp_bad_email.text
+    assert resp_bad_email.json()["codigo"] == "VALIDACION"
+
+    resp_long_idem = api_client.post(
+        "/v1/servicios",
+        headers={**auth_a["headers"], "Idempotency-Key": "k" * 129},
+        json={
+            "prestador_id": prestador_b_info["prestador_id"],
+            "oficio_id": prestador_b_info["oficio_id"],
+            "sector_id": prestador_b_info["sector_id"],
+            "descripcion": "Clave de idempotencia demasiado larga",
+        },
+    )
+    assert resp_long_idem.status_code == 422, resp_long_idem.text
+    assert resp_long_idem.json()["codigo"] == "VALIDACION"
+
+
+def test_idempotencia_concurrente_dos_hilos(
+    api_client: httpx.Client,
+    auth_a: dict[str, Any],
+    prestador_b_info: dict[str, Any],
+) -> None:
+    idem_key = f"conc-{uuid4()}"
+    payload = {
+        "prestador_id": prestador_b_info["prestador_id"],
+        "oficio_id": prestador_b_info["oficio_id"],
+        "sector_id": prestador_b_info["sector_id"],
+        "descripcion": f"Prueba concurrencia idempotente ({idem_key[:12]})",
+    }
+    headers = {**auth_a["headers"], "Idempotency-Key": idem_key}
+    barrier = threading.Barrier(2)
+    results: list[tuple[int, str | None]] = []
+    results_lock = threading.Lock()
+    errors: list[BaseException] = []
+
+    def _worker() -> None:
+        try:
+            with httpx.Client(base_url=api_client.base_url, timeout=15.0) as client:
+                barrier.wait(timeout=10.0)
+                resp = client.post("/v1/servicios", headers=headers, json=payload)
+                srv_id = resp.json().get("id") if resp.status_code == 201 else None
+                with results_lock:
+                    results.append((resp.status_code, srv_id))
+        except BaseException as exc:  # pragma: no cover - falla de test
+            with results_lock:
+                errors.append(exc)
+
+    threads = [threading.Thread(target=_worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=20.0)
+
+    assert not errors, f"Error en hilos concurrentes: {errors}"
+    assert len(results) == 2
+    assert results[0][0] == 201 and results[1][0] == 201, results
+    assert results[0][1] is not None and results[0][1] == results[1][1], results
 
 
 # ---------------------------------------------------------------------------

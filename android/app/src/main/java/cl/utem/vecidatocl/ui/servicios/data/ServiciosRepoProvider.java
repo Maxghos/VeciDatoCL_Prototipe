@@ -15,13 +15,25 @@ public final class ServiciosRepoProvider {
     public static final boolean CANCELAR_HABILITADO = false;
 
     private static ServiciosRepository real;
+    private static volatile ServiciosRepository testOverride;
 
     private ServiciosRepoProvider() {
     }
 
+    public static void setTestOverride(ServiciosRepository override) {
+        testOverride = override;
+    }
+
     public static synchronized ServiciosRepository get(Context context) {
+        if (testOverride != null) {
+            return testOverride;
+        }
         if (BuildConfig.USE_MOCK) {
-            return MockServiciosRepo.getInstance();
+            MockServiciosRepo mock = MockServiciosRepo.getInstance();
+            if (context != null) {
+                mock.setAppContext(context.getApplicationContext());
+            }
+            return mock;
         }
         if (real == null) {
             real = new ApiServiciosRepo(context.getApplicationContext());

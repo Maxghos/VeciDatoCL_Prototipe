@@ -8,6 +8,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import cl.utem.vecidatocl.ui.servicios.data.ApiError;
@@ -59,9 +60,11 @@ public class CrearServicioViewModel extends AndroidViewModel {
 
     /**
      * Misma clave mientras se reintenta un envío que pudo llegar al servidor (corte de red o 5xx):
-     * así el backend no crea dos servicios. Se renueva tras un error definitivo (4xx).
+     * así el backend no crea dos servicios. Se renueva tras un error definitivo (4xx) o al cambiar
+     * los datos respecto de {@link #idempotencySignature}.
      */
     private String idempotencyKey;
+    private String idempotencySignature;
 
     public CrearServicioViewModel(@NonNull Application app) {
         super(app);
@@ -87,6 +90,10 @@ public class CrearServicioViewModel extends AndroidViewModel {
 
     public LiveData<ValidadorSolicitud.Resultado> getValidacion() {
         return validacion;
+    }
+
+    String getIdempotencyKey() {
+        return idempotencyKey;
     }
 
     public void cargarOpciones() {
@@ -150,12 +157,19 @@ public class CrearServicioViewModel extends AndroidViewModel {
     }
 
     private static ItemCatalogo elegir(List<ItemCatalogo> lista, String preferido) {
+        if (lista == null || lista.isEmpty()) return null;
         if (preferido != null) {
             for (ItemCatalogo i : lista) {
-                if (i.id.equals(preferido)) return i;
+                if (i != null && Objects.equals(i.id, preferido)) return i;
             }
         }
         return lista.size() == 1 ? lista.get(0) : null;
+    }
+
+    static String firmaIdempotencia(String oficioId, String sectorId, String descripcion) {
+        return (oficioId == null ? "" : oficioId)
+                + "|" + (sectorId == null ? "" : sectorId)
+                + "|" + ValidadorSolicitud.normalizar(descripcion);
     }
 
     /** Valida y, si todo está bien, envía POST /v1/servicios. */
@@ -169,7 +183,11 @@ public class CrearServicioViewModel extends AndroidViewModel {
         validacion.setValue(v);
         if (!v.esValido()) return;
 
-        if (idempotencyKey == null) idempotencyKey = UUID.randomUUID().toString();
+        String signature = firmaIdempotencia(oficioId, sectorId, descripcion);
+        if (idempotencyKey == null || !Objects.equals(signature, idempotencySignature)) {
+            idempotencyKey = UUID.randomUUID().toString();
+            idempotencySignature = signature;
+        }
         CrearServicioRequest req = new CrearServicioRequest(prestadorId,
                 ValidadorSolicitud.aEntero(oficioId), ValidadorSolicitud.aEntero(sectorId),
                 ValidadorSolicitud.normalizar(descripcion));
@@ -179,13 +197,17 @@ public class CrearServicioViewModel extends AndroidViewModel {
             @Override
             public void onExito(Servicio servicio) {
                 idempotencyKey = null;
+                idempotencySignature = null;
                 envio.setValue(Recurso.exito(servicio));
             }
 
             @Override
             public void onError(ApiError error) {
                 boolean pudoLlegar = error.status == ApiError.SIN_RED || error.status >= 500;
-                if (!pudoLlegar) idempotencyKey = null;
+                if (!pudoLlegar) {
+                    idempotencyKey = null;
+                    idempotencySignature = null;
+                }
                 envio.setValue(Recurso.error(error));
             }
         });
@@ -193,10 +215,18 @@ public class CrearServicioViewModel extends AndroidViewModel {
 
     /**
      * Si el usuario cambia oficio/sector/descripción tras un error de red, el cuerpo ya no es
-     * el mismo: con la clave anterior el backend respondería 409. Se descarta para el próximo envío.
+     * el mismo: con la clave anterior el backend respondería 409. Se descarta solo si la firma
+     * actual difiere de la firma del intento preservado (evita perder la clave al rotar).
      */
-    void datosCambiaron() {
+    void datosCambiaron(String oficioId, String sectorId, String descripcion) {
         Recurso<Servicio> actual = envio.getValue();
-        if (actual == null || actual.tipo != Recurso.Tipo.CARGANDO) idempotencyKey = null;
+        if (actual != null && actual.tipo == Recurso.Tipo.CARGANDO) return;
+        if (idempotencyKey != null) {
+            String firmaActual = firmaIdempotencia(oficioId, sectorId, descripcion);
+            if (!Objects.equals(firmaActual, idempotencySignature)) {
+                idempotencyKey = null;
+                idempotencySignature = null;
+            }
+        }
     }
 }

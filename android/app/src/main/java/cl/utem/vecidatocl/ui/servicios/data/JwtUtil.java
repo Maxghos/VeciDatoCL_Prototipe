@@ -22,20 +22,58 @@ public final class JwtUtil {
         return payload.get("sub").getAsString();
     }
 
-    /** true si el token tiene "exp" y ya venció (con 30 s de margen). */
+    /** true si el token es inválido, no tiene 3 partes, falta "exp" numérico o ya venció (con 30 s de margen). */
     public static boolean estaVencido(String jwt, long ahoraEpochSegundos) {
-        JsonObject payload = payload(jwt);
-        if (payload == null || !payload.has("exp")) return false;
-        return payload.get("exp").getAsLong() <= ahoraEpochSegundos + 30;
+        Long exp = extraerExp(jwt);
+        if (exp == null) {
+            return true;
+        }
+        return exp <= ahoraEpochSegundos + 30;
+    }
+
+    /**
+     * Valida que el token tenga formato JWT real de 3 partes no vacías, payload JSON con claim
+     * numérico "exp" y vigencia estricta (exp > ahoraEpochSeg).
+     */
+    public static boolean esJwtRealVigente(String token, long ahoraEpochSeg) {
+        Long exp = extraerExp(token);
+        return exp != null && exp > ahoraEpochSeg;
+    }
+
+    private static Long extraerExp(String jwt) {
+        if (jwt == null) {
+            return null;
+        }
+        String trimmed = jwt.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String[] partes = trimmed.split("\\.", -1);
+        if (partes.length != 3 || partes[0].isEmpty() || partes[1].isEmpty() || partes[2].isEmpty()) {
+            return null;
+        }
+        JsonObject payload = payload(trimmed);
+        if (payload == null || !payload.has("exp") || payload.get("exp").isJsonNull()) {
+            return null;
+        }
+        if (!payload.get("exp").isJsonPrimitive() || !payload.get("exp").getAsJsonPrimitive().isNumber()) {
+            return null;
+        }
+        try {
+            return payload.get("exp").getAsLong();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     static JsonObject payload(String jwt) {
         if (jwt == null) return null;
-        String[] partes = jwt.split("\\.");
-        if (partes.length < 2) return null;
+        String[] partes = jwt.trim().split("\\.", -1);
+        if (partes.length != 3 || partes[0].isEmpty() || partes[1].isEmpty()) return null;
         try {
             byte[] json = Base64.getUrlDecoder().decode(partes[1]);
-            return JsonParser.parseString(new String(json, StandardCharsets.UTF_8)).getAsJsonObject();
+            com.google.gson.JsonElement parsed = JsonParser.parseString(new String(json, StandardCharsets.UTF_8));
+            return parsed != null && parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
         } catch (RuntimeException e) {
             return null;
         }

@@ -7,6 +7,8 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.Locale;
+
 import cl.utem.vecidatocl.ui.servicios.data.ApiError;
 import cl.utem.vecidatocl.ui.servicios.data.EstadoServicio;
 import cl.utem.vecidatocl.ui.servicios.data.MockServiciosRepo;
@@ -26,6 +28,7 @@ public class DetalleServicioViewModel extends AndroidViewModel {
     private final MutableLiveData<Recurso<Servicio>> servicio = new MutableLiveData<>();
     private final MutableLiveData<Boolean> accionEnCurso = new MutableLiveData<>(false);
     private final MutableLiveData<Evento<String>> mensajes = new MutableLiveData<>();
+    private final MutableLiveData<Evento<ApiError>> errores = new MutableLiveData<>();
 
     private String servicioId;
     private String prestadorNombreRespaldo;
@@ -58,6 +61,10 @@ public class DetalleServicioViewModel extends AndroidViewModel {
         return mensajes;
     }
 
+    public LiveData<Evento<ApiError>> getErrores() {
+        return errores;
+    }
+
     public Servicio getUltimo() {
         return ultimo;
     }
@@ -80,6 +87,10 @@ public class DetalleServicioViewModel extends AndroidViewModel {
             @Override
             public void onError(ApiError error) {
                 accionEnCurso.setValue(false);
+                if (esNoAutenticado(error)) {
+                    errores.setValue(new Evento<>(error));
+                    return;
+                }
                 if (ultimo == null) {
                     servicio.setValue(Recurso.error(error)); // pantalla de error completa
                 } else {
@@ -124,9 +135,17 @@ public class DetalleServicioViewModel extends AndroidViewModel {
             @Override
             public void onError(ApiError error) {
                 accionEnCurso.setValue(false);
+                if (esNoAutenticado(error)) {
+                    errores.setValue(new Evento<>(error));
+                    return;
+                }
                 mensajes.setValue(new Evento<>(error.mensajeUsuario()));
             }
         });
+    }
+
+    private static boolean esNoAutenticado(ApiError error) {
+        return error != null && (error.status == 401 || ApiError.NO_AUTENTICADO.equals(error.codigo));
     }
 
     private void publicar(Servicio s, boolean avisarCambio) {
@@ -144,7 +163,7 @@ public class DetalleServicioViewModel extends AndroidViewModel {
         if (avisarCambio && antes != null && antes != s.getEstado()) {
             mensajes.setValue(new Evento<>("El estado cambió: " + antes.etiqueta + " → " + s.getEstado().etiqueta));
         } else if (avisarCambio && antes != null) {
-            mensajes.setValue(new Evento<>("Sin cambios: sigue " + s.getEstado().etiqueta.toLowerCase()));
+            mensajes.setValue(new Evento<>("Sin cambios: sigue " + s.getEstado().etiqueta.toLowerCase(Locale.ROOT)));
         }
     }
 }

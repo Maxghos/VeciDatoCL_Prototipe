@@ -30,6 +30,10 @@ public final class ApiClient {
         testOverride = override;
     }
 
+    public static boolean isMockOrTestMode() {
+        return BuildConfig.USE_MOCK || testOverride != null;
+    }
+
     public static VeciDatoApi getApi(Context context) {
         if (testOverride != null) {
             return testOverride;
@@ -43,8 +47,9 @@ public final class ApiClient {
                     SessionManager sessionManager = new SessionManager(context);
 
                     HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
+                    logging.redactHeader("Authorization");
                     logging.setLevel(BuildConfig.DEBUG
-                            ? HttpLoggingInterceptor.Level.BODY
+                            ? HttpLoggingInterceptor.Level.BASIC
                             : HttpLoggingInterceptor.Level.NONE);
 
                     OkHttpClient httpClient = new OkHttpClient.Builder()
@@ -53,10 +58,13 @@ public final class ApiClient {
                             .writeTimeout(20, TimeUnit.SECONDS)
                             .addInterceptor(chain -> {
                                 Request original = chain.request();
+                                if (original.url().encodedPath().endsWith("/auth/login")) {
+                                    return chain.proceed(original);
+                                }
                                 String token = sessionManager.getAccessToken();
                                 if (token != null && !token.trim().isEmpty()) {
                                     Request authenticated = original.newBuilder()
-                                            .header("Authorization", "Bearer " + token)
+                                            .header("Authorization", "Bearer " + token.trim())
                                             .build();
                                     return chain.proceed(authenticated);
                                 }

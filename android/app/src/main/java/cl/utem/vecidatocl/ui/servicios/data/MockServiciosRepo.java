@@ -1,14 +1,18 @@
 package cl.utem.vecidatocl.ui.servicios.data;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
 import java.util.List;
 
+import cl.utem.vecidatocl.data.session.SessionManager;
+
 /**
  * Implementación simulada (USE_MOCK = true). Envuelve {@link MockServiciosStore} y agrega
  * una latencia artificial para que los indicadores de carga se vean como con la red real.
- * Actúa siempre como "Cliente A". Es un singleton: los servicios creados sobreviven
+ * Lee el actor activo desde {@link SessionManager} (respaldo: Cliente A) para respetar E03
+ * incluso al iniciar sesión como Prestador B. Es un singleton: los servicios creados sobreviven
  * mientras la app esté abierta (al cerrar la app se pierden, como cualquier mock).
  */
 public class MockServiciosRepo implements ServiciosRepository {
@@ -18,7 +22,7 @@ public class MockServiciosRepo implements ServiciosRepository {
 
     private final MockServiciosStore store = new MockServiciosStore();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final String actorId = DatosDemo.CLIENTE_A_ID;
+    private volatile Context appContext;
 
     public static synchronized MockServiciosRepo getInstance() {
         if (instancia == null) instancia = new MockServiciosRepo();
@@ -26,6 +30,20 @@ public class MockServiciosRepo implements ServiciosRepository {
     }
 
     private MockServiciosRepo() {
+    }
+
+    public void setAppContext(Context context) {
+        this.appContext = context == null ? null : context.getApplicationContext();
+    }
+
+    private String activeUserId() {
+        if (appContext != null) {
+            String uid = new SessionManager(appContext).getUserId();
+            if (uid != null && !uid.trim().isEmpty()) {
+                return uid.trim();
+            }
+        }
+        return DatosDemo.CLIENTE_A_ID;
     }
 
     /** Operación sobre el store que puede lanzar MockApiException. */
@@ -60,17 +78,17 @@ public class MockServiciosRepo implements ServiciosRepository {
 
     @Override
     public void crearServicio(CrearServicioRequest req, String idempotencyKey, ResultCallback<Servicio> cb) {
-        diferir(() -> store.crear(actorId, req, idempotencyKey), cb);
+        diferir(() -> store.crear(activeUserId(), req, idempotencyKey), cb);
     }
 
     @Override
     public void obtenerServicio(String servicioId, ResultCallback<Servicio> cb) {
-        diferir(() -> store.obtener(actorId, servicioId), cb);
+        diferir(() -> store.obtener(activeUserId(), servicioId), cb);
     }
 
     @Override
     public void cancelarServicio(String servicioId, ResultCallback<Servicio> cb) {
-        diferir(() -> store.cancelar(actorId, servicioId), cb);
+        diferir(() -> store.cancelar(activeUserId(), servicioId), cb);
     }
 
     // ---- Solo para el modo demo: simula lo que en vivo hará Prestador B desde Postman/Swagger ----

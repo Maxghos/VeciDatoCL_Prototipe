@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Perfil público de GET /v1/prestadores/{id} (PrestadorItemOut, sin teléfono).
@@ -31,13 +32,14 @@ public class PrestadorPublico {
     public PrestadorPublico(String id, String nombreVisible, List<ItemCatalogo> oficios, List<ItemCatalogo> sectores) {
         this.id = id;
         this.nombreVisible = nombreVisible;
-        this.oficios = new ArrayList<>(oficios);
-        this.sectores = new ArrayList<>(sectores);
+        this.oficios = oficios != null ? new ArrayList<>(oficios) : new ArrayList<>();
+        this.sectores = sectores != null ? new ArrayList<>(sectores) : new ArrayList<>();
     }
 
     public boolean declaraOficio(String oficioId) {
+        if (oficioId == null || oficios == null) return false;
         for (ItemCatalogo o : oficios) {
-            if (o.id.equals(oficioId)) return true;
+            if (o != null && Objects.equals(o.id, oficioId)) return true;
         }
         return false;
     }

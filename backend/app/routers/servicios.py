@@ -129,7 +129,14 @@ def crear_servicio(
     store: IdempotencyStore = get_idempotency_store(settings.idempotency_ttl_seconds)
     payload_hash = ""
     key_clean = idempotency_key.strip() if idempotency_key else ""
+    reserved_idem = False
     if key_clean:
+        if len(key_clean) > 128:
+            raise ApiError(
+                422,
+                "VALIDACION",
+                "La cabecera Idempotency-Key no puede superar los 128 caracteres.",
+            )
         payload_hash = store.compute_payload_hash(
             {
                 "prestador_id": str(body.prestador_id),
@@ -138,32 +145,39 @@ def crear_servicio(
                 "descripcion": descripcion_clean,
             }
         )
-        cached = store.get(actor.id, "POST", "/v1/servicios", key_clean, payload_hash)
+        cached = store.begin(actor.id, "POST", "/v1/servicios", key_clean, payload_hash)
         if cached is not None:
             cached_status, cached_body = cached
             return JSONResponse(status_code=cached_status, content=cached_body)
+        reserved_idem = True
 
-    created = conn.execute(
-        "SELECT crear_servicio(%s, %s, %s::smallint, %s::smallint, %s) AS id",
-        (actor.id, body.prestador_id, resolved_oficio_id, body.sector_id, descripcion_clean),
-    ).fetchone()
-    conn.commit()
-    assert created is not None
+    try:
+        created = conn.execute(
+            "SELECT crear_servicio(%s, %s, %s::smallint, %s::smallint, %s) AS id",
+            (actor.id, body.prestador_id, resolved_oficio_id, body.sector_id, descripcion_clean),
+        ).fetchone()
+        conn.commit()
+        assert created is not None
 
-    row = _fetch_servicio(conn, created["id"])
-    assert row is not None
-    servicio_out = ServicioOut(**row)
+        row = _fetch_servicio(conn, created["id"])
+        assert row is not None
+        servicio_out = ServicioOut(**row)
 
-    if key_clean:
-        store.set(
-            actor.id,
-            "POST",
-            "/v1/servicios",
-            key_clean,
-            payload_hash,
-            status.HTTP_201_CREATED,
-            servicio_out.model_dump(mode="json"),
-        )
+        if reserved_idem:
+            store.complete(
+                actor.id,
+                "POST",
+                "/v1/servicios",
+                key_clean,
+                payload_hash,
+                status.HTTP_201_CREATED,
+                servicio_out.model_dump(mode="json"),
+            )
+    except BaseException:
+        if reserved_idem:
+            store.abort(actor.id, "POST", "/v1/servicios", key_clean)
+        raise
+
     return servicio_out
 
 
@@ -333,10 +347,17 @@ def stub_cargar_evidencias(
             "Solo el prestador asociado puede cargar evidencia en este servicio.",
         )
     if row["estado_servicio"] != "aceptado":
+        if row["estado_servicio"] in ("rechazado", "cancelado"):
+            mensaje = (
+                f"No se puede incorporar evidencia porque el servicio está en estado "
+                f"'{row['estado_servicio']}'."
+            )
+        else:
+            mensaje = "No se puede incorporar evidencia antes de aceptar el servicio."
         raise ApiError(
             409,
             "CONFLICTO_ESTADO",
-            "No se puede incorporar evidencia antes de aceptar el servicio.",
+            mensaje,
         )
     raise ApiError(
         501,

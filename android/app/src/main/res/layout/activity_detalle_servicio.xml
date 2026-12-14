@@ -112,6 +112,35 @@
                                     android:accessibilityLiveRegion="polite" />
                             </LinearLayout>
 
+                            <LinearLayout
+                                android:id="@+id/filaIdCompleto"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/txtServicioIdCompleto"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="monospace"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="@color/servicios_texto_secundario"
+                                    android:textIsSelectable="true" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnCopiarId"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="48dp"
+                                    android:text="@string/detalle_copiar_id" />
+                            </LinearLayout>
+
                             <TextView
                                 android:id="@+id/txtExplicacion"
                                 android:layout_width="match_parent"
@@ -149,6 +178,12 @@
 
                                 <TextView style="@style/Servicios.Etiqueta" android:text="Aceptado (fecha del servidor)" />
                                 <TextView android:id="@+id/txtAceptadoUtc" style="@style/Servicios.Valor" android:fontFamily="monospace" />
+                                <TextView
+                                    android:id="@+id/txtAceptadoChile"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="@color/servicios_texto_secundario" />
                             </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>

@@ -30,6 +30,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private ActivityLoginBinding binding;
     private SessionManager sessionManager;
+    private Call<LoginResponse> loginCall;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,13 +45,19 @@ public class LoginActivity extends AppCompatActivity {
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        binding.tvModoConexion.setVisibility(View.VISIBLE);
         binding.tvModoConexion.setText(BuildConfig.USE_MOCK
                 ? getString(R.string.login_mode_mock)
-                : getString(R.string.login_mode_api));
+                : getString(R.string.login_mode_api, BuildConfig.API_BASE_URL));
 
-        // La demo parte con la cuenta del cliente ya escrita
-        binding.etEmail.setText(MockApiService.CLIENTE_A_EMAIL);
-        binding.etPassword.setText(MockApiService.DEMO_PASSWORD);
+        if (savedInstanceState == null) {
+            binding.etEmail.setText(MockApiService.CLIENTE_A_EMAIL);
+            if (ApiClient.isMockOrTestMode()) {
+                binding.etPassword.setText(MockApiService.DEMO_PASSWORD);
+            } else {
+                binding.etPassword.setText("");
+            }
+        }
 
         binding.btnDemoClienteA.setOnClickListener(v -> abrirFormulario(MockApiService.CLIENTE_A_EMAIL));
         binding.btnDemoPrestadorB.setOnClickListener(v -> abrirFormulario(MockApiService.PRESTADOR_B_EMAIL));
@@ -71,6 +78,15 @@ public class LoginActivity extends AppCompatActivity {
         if (binding != null) {
             outState.putBoolean(STATE_FORM, binding.layoutFormLogin.getVisibility() == View.VISIBLE);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (loginCall != null) {
+            loginCall.cancel();
+            loginCall = null;
+        }
+        super.onDestroy();
     }
 
     private void abrirFormulario(String email) {
@@ -108,10 +124,17 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         setLoading(true);
+        if (loginCall != null) {
+            loginCall.cancel();
+        }
         LoginRequest request = new LoginRequest(email, password);
-        ApiClient.getApi(this).login(request).enqueue(new Callback<LoginResponse>() {
+        loginCall = ApiClient.getApi(this).login(request);
+        loginCall.enqueue(new Callback<LoginResponse>() {
             @Override
             public void onResponse(@NonNull Call<LoginResponse> call, @NonNull Response<LoginResponse> response) {
+                if (call.isCanceled() || isFinishing() || isDestroyed()) {
+                    return;
+                }
                 setLoading(false);
                 if (response.isSuccessful() && response.body() != null) {
                     sessionManager.saveSession(response.body());
@@ -123,8 +146,14 @@ public class LoginActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(@NonNull Call<LoginResponse> call, @NonNull Throwable t) {
+                if (call.isCanceled() || isFinishing() || isDestroyed()) {
+                    return;
+                }
                 setLoading(false);
-                showError("Error de conexión con el servidor: " + t.getLocalizedMessage());
+                String detail = t.getLocalizedMessage();
+                showError(detail != null && !detail.trim().isEmpty()
+                        ? "Error de conexión con el servidor: " + detail
+                        : "Error de conexión con el servidor.");
             }
         });
     }

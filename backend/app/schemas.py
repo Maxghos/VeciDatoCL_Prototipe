@@ -1,15 +1,26 @@
 from __future__ import annotations
 
 from datetime import datetime
+import re
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=200)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not _EMAIL_RE.match(cleaned):
+            raise ValueError("El correo electrónico no tiene un formato válido.")
+        return cleaned
 
 
 class LoginResponse(BaseModel):
@@ -61,9 +72,9 @@ class CrearServicioRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     prestador_id: UUID
-    oficio_id: int | None = Field(default=None, ge=1)
+    oficio_id: int | None = Field(default=None, ge=1, le=32767)
     oficio: str | None = Field(default=None, max_length=40)
-    sector_id: int = Field(ge=1)
+    sector_id: int = Field(ge=1, le=32767)
     descripcion: str = Field(min_length=3, max_length=500)
 
 
@@ -98,7 +109,7 @@ class CrearRevisionRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     tipo: Literal["confirmacion", "observacion"]
-    version: int = Field(ge=1)
+    version: int = Field(ge=1, le=32767)
     texto: str | None = Field(default=None, max_length=1000)
 
 

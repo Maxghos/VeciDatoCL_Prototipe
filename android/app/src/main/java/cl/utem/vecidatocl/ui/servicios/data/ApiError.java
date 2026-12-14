@@ -1,5 +1,7 @@
 package cl.utem.vecidatocl.ui.servicios.data;
 
+import cl.utem.vecidatocl.BuildConfig;
+
 /**
  * Error normalizado que llega a la UI, venga de la API real, del mock o de la red.
  * status = código HTTP (0 si no hubo respuesta), codigo = código de negocio (p. ej. PARTES_IGUALES).
@@ -41,11 +43,12 @@ public class ApiError {
         boolean hayDetalle = detalle != null && !detalle.trim().isEmpty();
         switch (status) {
             case SIN_RED:
-                return "No hay conexión con el servidor. Revisa que la API esté corriendo en 10.0.2.2:8000.";
+                return "No hay conexión con el servidor. Revisa que la API esté disponible en "
+                        + BuildConfig.API_BASE_URL + ".";
             case 401:
                 return "Tu sesión expiró o no es válida. Vuelve a iniciar sesión.";
             case 403:
-                return "No tienes permiso para realizar esta acción.";
+                return hayDetalle ? detalle : "No tienes permiso para realizar esta acción.";
             case 404:
                 // El backend explica qué no existe ("Prestador no encontrado o no publicado.");
                 // "Not Found" es la respuesta genérica de una ruta inexistente.

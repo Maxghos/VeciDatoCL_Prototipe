@@ -43,17 +43,20 @@ public class ApiServiciosRepo implements ServiciosRepository {
         Context app = context.getApplicationContext();
 
         HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-        log.setLevel(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BODY : HttpLoggingInterceptor.Level.NONE);
+        log.setLevel(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BASIC : HttpLoggingInterceptor.Level.NONE);
         log.redactHeader("Authorization"); // nunca imprimir el JWT en Logcat
 
         OkHttpClient http = new OkHttpClient.Builder()
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(15, TimeUnit.SECONDS)
                 .addInterceptor(chain -> {
-                    Request.Builder b = chain.request().newBuilder()
+                    Request original = chain.request();
+                    Request.Builder b = original.newBuilder()
                             .header("Accept", "application/json");
-                    String token = SesionServicios.obtenerToken(app);
-                    if (token != null) b.header("Authorization", "Bearer " + token);
+                    if (!original.url().encodedPath().endsWith("/auth/login")) {
+                        String token = SesionServicios.obtenerToken(app);
+                        if (token != null) b.header("Authorization", "Bearer " + token);
+                    }
                     return chain.proceed(b.build());
                 })
                 .addInterceptor(log)

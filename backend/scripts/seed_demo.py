@@ -169,7 +169,7 @@ def main() -> int:
             return 1
         ensure_supabase_users(supabase_url, service_role_key, demo_password)
 
-    with psycopg.connect(database_url, autocommit=True) as conn:
+    with psycopg.connect(database_url, autocommit=True, prepare_threshold=None) as conn:
         if args.mode == "local":
             if args.init_schema:
                 shim_sql = (SQL_DIR / "local_auth_shim.sql").read_text(encoding="utf-8")

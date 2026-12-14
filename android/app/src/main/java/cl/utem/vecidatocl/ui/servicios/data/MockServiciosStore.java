@@ -62,7 +62,7 @@ public class MockServiciosStore {
         if (oficio == null || sector == null) {
             throw new MockApiException(422, ApiError.VALIDACION, "Parámetros o referencias inválidas.");
         }
-        if (actorId.equals(req.prestadorId)) {
+        if (actorId.equalsIgnoreCase(req.prestadorId)) {
             throw new MockApiException(409, ApiError.PARTES_IGUALES,
                     "El cliente y el prestador deben ser cuentas distintas.");
         }
@@ -95,7 +95,7 @@ public class MockServiciosStore {
     public synchronized Servicio obtener(String actorId, String servicioId) {
         exigirActor(actorId);
         Servicio s = buscar(servicioId);
-        if (!actorId.equals(s.clienteId) && !actorId.equals(s.prestadorId)) {
+        if (!actorId.equalsIgnoreCase(s.clienteId) && !actorId.equalsIgnoreCase(s.prestadorId)) {
             throw prohibido();
         }
         return s.copia();
@@ -113,7 +113,7 @@ public class MockServiciosStore {
     public synchronized Servicio cancelar(String actorId, String servicioId) {
         exigirActor(actorId);
         Servicio s = buscar(servicioId);
-        if (!actorId.equals(s.clienteId)) throw prohibido();
+        if (!actorId.equalsIgnoreCase(s.clienteId)) throw prohibido();
         return cambiarEstado(s, EstadoServicio.CANCELADO);
     }
 
@@ -131,7 +131,7 @@ public class MockServiciosStore {
     private Servicio transicionPrestador(String actorId, String servicioId, EstadoServicio destino) {
         exigirActor(actorId);
         Servicio s = buscar(servicioId);
-        if (!actorId.equals(s.prestadorId)) throw prohibido();
+        if (!actorId.equalsIgnoreCase(s.prestadorId)) throw prohibido();
         return cambiarEstado(s, destino);
     }
 

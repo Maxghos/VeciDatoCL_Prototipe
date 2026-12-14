@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 import psycopg
@@ -91,7 +92,7 @@ def translate_db_error(exc: psycopg.Error) -> ApiError:
             detalle={"constraint": constraint or None},
         )
 
-    if sqlstate in ("22023", "22P02", "23503"):
+    if sqlstate in ("22003", "22023", "22P02", "23503"):
         if constraint == "oficio_del_prestador":
             return ApiError(
                 422,
@@ -133,10 +134,23 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_validation_error(
         _request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        raw_errors = exc.errors()
         sanitized_errors = []
-        for err in exc.errors():
-            clean = {k: v for k, v in err.items() if k != "ctx"}
+        has_json_invalid = False
+        for err in raw_errors:
+            if err.get("type") == "json_invalid":
+                has_json_invalid = True
+            clean = jsonable_encoder({k: v for k, v in err.items() if k != "ctx"})
             sanitized_errors.append(clean)
+        if has_json_invalid:
+            return JSONResponse(
+                status_code=400,
+                content=_error_payload(
+                    "SOLICITUD_INVALIDA",
+                    "El cuerpo de la solicitud contiene JSON mal formado.",
+                    sanitized_errors,
+                ),
+            )
         return JSONResponse(
             status_code=422,
             content=_error_payload(
@@ -164,4 +178,14 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_payload(codigo, str(exc.detail)),
+        )
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(_request: Request, _exc: Exception) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content=_error_payload(
+                "ERROR_INTERNO",
+                "Error interno inesperado del servidor.",
+            ),
         )

@@ -79,4 +79,31 @@ public class ContratoJsonTest {
         assertTrue(DatosDemo.PRESTADOR_B.declaraOficio("2"));
         assertFalse(DatosDemo.PRESTADOR_B.declaraOficio("1"));
     }
+
+    @Test
+    public void datosDemo_unificadoConMockApiYSeed() {
+        assertEquals(cl.utem.vecidatocl.mock.MockApiService.CLIENTE_A_ID, DatosDemo.CLIENTE_A_ID);
+        assertEquals(cl.utem.vecidatocl.mock.MockApiService.PRESTADOR_B_ID, DatosDemo.PRESTADOR_B_ID);
+        assertEquals(cl.utem.vecidatocl.mock.MockApiService.TERCERO_C_ID, DatosDemo.TERCERO_C_ID);
+
+        PrestadorPublico bruno = DatosDemo.prestador(cl.utem.vecidatocl.mock.MockApiService.PRESTADOR_B_ID);
+        assertEquals("Bruno Gasfiter", bruno.nombreVisible);
+        assertEquals(2, bruno.oficios.size());
+        assertEquals(3, bruno.sectores.size());
+        assertTrue(bruno.declaraOficio("2"));
+        assertTrue(bruno.declaraOficio("4"));
+        assertFalse(bruno.declaraOficio("1"));
+
+        PrestadorPublico diego = DatosDemo.prestador(cl.utem.vecidatocl.mock.MockApiService.PRESTADOR_CARP_ID);
+        assertEquals("Diego Carpintero", diego.nombreVisible);
+        assertEquals(1, diego.oficios.size());
+        assertTrue(diego.declaraOficio("1"));
+        assertEquals(3, diego.sectores.size());
+
+        PrestadorPublico elena = DatosDemo.prestador(cl.utem.vecidatocl.mock.MockApiService.PRESTADOR_PINT_ID);
+        assertEquals("Elena Pintora", elena.nombreVisible);
+        assertEquals(1, elena.oficios.size());
+        assertTrue(elena.declaraOficio("3"));
+        assertEquals(3, elena.sectores.size());
+    }
 }

@@ -6,15 +6,15 @@
     <string name="welcome_subtitle">Conecta con tu comunidad en Puente Alto.\nSoluciona lo cotidiano con tranquilidad.</string>
     <string name="welcome_hero_desc">Un prestador de oficios conversa con una vecina.</string>
     <string name="welcome_cliente_hint">Encuentra a quien cuida tu hogar en Puente Alto.</string>
-    <string name="welcome_cliente">Registrarme como Cliente</string>
+    <string name="welcome_cliente">Entrar como Cliente (demo)</string>
     <string name="welcome_prestador_hint">Haz crecer tu oficio en Puente Alto.</string>
-    <string name="welcome_prestador">Registrarme como Prestador</string>
+    <string name="welcome_prestador">Entrar como Prestador (demo)</string>
     <string name="welcome_has_account">¿Ya tienes una cuenta?</string>
     <string name="welcome_login_link">Inicia sesión</string>
     <string name="home_saludo">Hola, %1$s 👋</string>
-    <string name="home_search_text">Tengo una fuga bajo el lavamanos</string>
-    <string name="home_sugerido">Oficio sugerido: Gasfitería</string>
-    <string name="home_cambiar">Cambiar</string>
+    <string name="home_search_text">Búsqueda por problema (vista previa TT2)</string>
+    <string name="home_sugerido">Vista previa TT2 · En TT1 filtra abajo por oficio y sector</string>
+    <string name="home_cambiar">Ver aviso TT2</string>
     <string name="home_sector_todos">Todos los sectores</string>
     <string name="home_ver_todos">Ver todos</string>
     <string name="home_notificaciones">Notificaciones</string>
@@ -68,6 +68,10 @@
     <string name="ficha_coordina">Disponible hoy · Solicita el servicio a %1$s</string>
     <string name="welcome_legal">Al registrarte, aceptas nuestros <font color="#14665B"><b>Términos de uso</b></font> y la <font color="#14665B"><b>Política de privacidad.</b></font></string>
     <string name="catalogo_ver_perfil_corto">Ver perfil</string>
-    <string name="clasificador_tt2">Clasificador IA: fase TT2</string>
+    <string name="clasificador_tt2">Vista previa TT2 · No filtra resultados</string>
     <string name="resenas_vista_previa">Vista previa · fase TT2</string>
+    <string name="catalogo_aviso_rol_admin">Sesión Administrador: solo las cuentas Cliente pueden solicitar servicios.</string>
+    <string name="catalogo_aviso_rol_prestador">Sesión Prestador: en TT1 las solicitudes recibidas se aceptan desde Postman/Swagger.</string>
+    <string name="perfil_aviso_admin">Las cuentas de administrador no pueden solicitar servicios.</string>
+    <string name="detalle_copiar_id">Copiar ID</string>
 </resources>
