@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores de la interfaz -->
+    <color name="fig_green">#14665B</color>
+    <color name="fig_green_dark">#0F4C43</color>
+    <color name="fig_ink">#1F3A34</color>
+    <color name="fig_muted">#5C6D68</color>
+    <color name="fig_bg">#F8FAF7</color>
+    <color name="fig_white">#FFFFFF</color>
+    <color name="fig_soft">#EAF3EE</color>
+    <color name="fig_border">#DFE7E3</color>
+    <color name="fig_overlay">#F2FFFFFF</color>
+</resources>
